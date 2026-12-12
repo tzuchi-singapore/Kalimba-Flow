@@ -480,17 +480,22 @@ function onNote(midi,src){
 }
 
 /* note detection: watch the 17 kalimba frequencies in the spectrum and fire when one jumps up */
-const SP={t0:0,win:null,acc:new Float64Array(17),want:new Set(),L:new Float32Array(17).fill(-140),nf:new Float32Array(17).fill(-100),hist:[...Array(17)].map(()=>[]),last:new Float64Array(17),bins:null,lastT:0,lastL:-200,show:-1,showT:0};
+const SP={t0:0,win:null,ph:[],pk:[...Array(17)].map(()=>[]),acc:new Float64Array(17),want:new Set(),L:new Float32Array(17).fill(-140),nf:new Float32Array(17).fill(-100),hist:[...Array(17)].map(()=>[]),last:new Float64Array(17),bins:null,lastT:0,lastL:-200,show:-1,showT:0};
 let fbuf=null;
 function listen(t){
   if(!micOn||!an||S.demo)return;
   if(!fbuf||fbuf.length!==an.frequencyBinCount){fbuf=new Float32Array(an.frequencyBinCount);const bh=ac.sampleRate/an.fftSize;SP.bins=LANES.map(m=>{const f=440*2**((m-69)/12);return[Math.floor(f*.982/bh),Math.ceil(f*1.018/bh)]});}
   an.getFloatFrequencyData(fbuf);
-  const need=16-set.sens;   // how far (dB) a tine must stand above the rest of the spectrum
+  const need=18-set.sens;   // how far (dB) a tine must stand above the rest of the spectrum
+  // exact pitch (same detector as the tuner) — used to confirm every note
+  const r=detect();SP.ph.push({t,m:(r.f&&r.c>.8)?69+12*Math.log2(r.f/440):null});if(SP.ph.length>16)SP.ph.shift();
   for(let i=0;i<17;i++){
     let m=-200,am=0;const[lo,hi]=SP.bins[i];for(let b=lo;b<=hi;b++)if(fbuf[b]>m){m=fbuf[b];am=b;}
     if((am===lo&&fbuf[lo-1]>m)||(am===hi&&fbuf[hi+1]>m))m-=25; // energy belongs to a neighbouring tine
     SP.L[i]=SP.L[i]*.35+m*.65;
+    // precise peak position (cents from the tine's true pitch) for a steadiness check
+    if(m>-190&&am>lo&&am<hi){const a0=fbuf[am-1],b0=fbuf[am],c0=fbuf[am+1],d=a0-2*b0+c0,p=am+(d?.5*(a0-c0)/d:0);
+      SP.pk[i].push({t,c:1200*Math.log2(p*ac.sampleRate/an.fftSize/(440*2**((LANES[i]-69)/12)))});if(SP.pk[i].length>16)SP.pk[i].shift();}
   }
   const med=[...SP.L].sort((a,b)=>a-b)[8];
   let topV=-1e9;const cands=[];
@@ -502,7 +507,7 @@ function listen(t){
     if(t-SP.t0<400||t-SP.acc[i]<220)continue;
     // a new pluck: clear jump, or (for the note we're waiting for) a smaller re-pluck of a ringing tine
     if(L-minRecent>=4&&prom>=need)cands.push(i);
-    else if(SP.want.has(i)&&L-minLong>=1.8&&prom>=need-2)cands.push(i);
+    else if(SP.want.has(i)&&L-minLong>=2.5&&prom>=need-3)cands.push(i);
   }
   $('lvl').style.width=Math.max(0,Math.min(100,topV/(need+12)*100))+'%';
   if(cands.length&&!SP.win)SP.win={t0:t,peak:Float32Array.from(SP.L),rose:new Set()};
@@ -510,13 +515,28 @@ function listen(t){
     const w=SP.win;for(let i=0;i<17;i++)if(SP.L[i]>w.peak[i])w.peak[i]=SP.L[i];
     cands.forEach(i=>w.rose.add(i));
     if(t-w.t0>=60){
-      const pk=[...w.peak],pmed=[...pk].sort((x,y)=>x-y)[8],mx=Math.max(...pk);
-      for(const i of w.rose){
-        if(pk[i]<mx-12||pk[i]-pmed<need-2)continue;   // not a click and not a weaker harmonic
-        SP.acc[i]=t;SP.hist[i]=[SP.L[i]];            // this attack is used up
+      const pk=[...w.peak],pmed=[...pk].sort((x,y)=>x-y)[8],mx=Math.max(...pk),bh=ac.sampleRate/an.fftSize;
+      for(const i of [...w.rose]){
+        if(pk[i]<mx-12||pk[i]-pmed<need-3){w.rose.delete(i);continue;}   // a click or a weaker harmonic
+        // pitch must be confirmed: at least 3 steady readings on this tine since the pluck
+        const tgt=LANES[i],hits=SP.ph.filter(p=>p.t>=w.t0-20&&p.m!==null&&Math.abs(p.m-tgt)<.4);
+        const ms=hits.map(p=>p.m),okPitch=hits.length>=3&&Math.max(...ms)-Math.min(...ms)<=.3;
+        // or: this tine's own spectral peak sits on pitch and holds steady (works while other tines ring)
+        const pc=SP.pk[i].filter(p=>p.t>=w.t0-20&&Math.abs(p.c)<35).map(p=>p.c);
+        const okPeak=pc.length>=4&&Math.max(...pc)-Math.min(...pc)<=18;
+        if(!okPitch&&!okPeak)continue;                                // gliding or off-pitch = not a tine
+        // a tine is nearly pure: its 2nd/3rd overtones are much weaker than the note (voices are rich)
+        const f=440*2**((tgt-69)/12),band=k=>{let v=-200;for(let q=Math.floor(f*k*.985/bh);q<=Math.ceil(f*k*1.015/bh);q++)if(fbuf[q]>v)v=fbuf[q];return v};
+        const purity=SP.L[i]-Math.max(band(2),band(3));
+        if(purity<10||(!okPitch&&purity<21)){w.rose.delete(i);continue;}   // steady-peak path needs a very pure tone
+        // voices (and most noise) show a long comb of strong peaks; a few ringing tines show only a handful
+        {const floorDb=SP.L[i]-15,b0=Math.floor(90/bh),b1=Math.ceil(3000/bh);let peaks=0;
+         for(let q=b0;q<=b1;q++)if(fbuf[q]>floorDb&&fbuf[q]>=fbuf[q-1]&&fbuf[q]>fbuf[q+1]&&fbuf[q]>=fbuf[q-2]&&fbuf[q]>fbuf[q+2])peaks++;
+         if(peaks>6)continue;}
+        SP.acc[i]=t;SP.hist[i]=[SP.L[i]];w.rose.delete(i);            // this attack is used up
         onNote(LANES[i],'mic');SP.show=i;SP.showT=t;
       }
-      SP.win=null;
+      if(!w.rose.size||t-w.t0>260)SP.win=null;                         // wait up to ~1/4 s for confirmation
     }
   }
   if(t-SP.showT<600&&SP.show>=0){const m=LANES[SP.show];$('heard').textContent=set.letters?letOf(m):dotted(m);}
