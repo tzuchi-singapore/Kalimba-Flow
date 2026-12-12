@@ -480,34 +480,41 @@ function onNote(midi,src){
 }
 
 /* note detection: watch the 17 kalimba frequencies in the spectrum and fire when one jumps up */
-const SP={t0:0,win:null,L:new Float32Array(17).fill(-140),nf:new Float32Array(17).fill(-100),hist:[...Array(17)].map(()=>[]),last:new Float64Array(17),bins:null,lastT:0,lastL:-200,show:-1,showT:0};
+const SP={t0:0,win:null,acc:new Float64Array(17),want:new Set(),L:new Float32Array(17).fill(-140),nf:new Float32Array(17).fill(-100),hist:[...Array(17)].map(()=>[]),last:new Float64Array(17),bins:null,lastT:0,lastL:-200,show:-1,showT:0};
 let fbuf=null;
 function listen(t){
   if(!micOn||!an||S.demo)return;
   if(!fbuf||fbuf.length!==an.frequencyBinCount){fbuf=new Float32Array(an.frequencyBinCount);const bh=ac.sampleRate/an.fftSize;SP.bins=LANES.map(m=>{const f=440*2**((m-69)/12);return[Math.floor(f*.982/bh),Math.ceil(f*1.018/bh)]});}
   an.getFloatFrequencyData(fbuf);
-  const need=18-set.sens,cands=[];let top=-1,topV=-1e9;
+  const need=16-set.sens;   // how far (dB) a tine must stand above the rest of the spectrum
   for(let i=0;i<17;i++){
     let m=-200,am=0;const[lo,hi]=SP.bins[i];for(let b=lo;b<=hi;b++)if(fbuf[b]>m){m=fbuf[b];am=b;}
     if((am===lo&&fbuf[lo-1]>m)||(am===hi&&fbuf[hi+1]>m))m-=25; // energy belongs to a neighbouring tine
-    const L=SP.L[i]=SP.L[i]*.35+m*.65,h=SP.hist[i];
-    const minPast=h.length?Math.min(...h):L;h.push(L);if(h.length>8)h.shift();
-    SP.nf[i]+=(L-SP.nf[i])*(L<SP.nf[i]?.25:.008);
-    const above=L-SP.nf[i];
-    if(above>topV){topV=above;top=i;}
-    if(L-minPast>=4&&above>=need&&t-SP.last[i]>140)cands.push({i,L});
+    SP.L[i]=SP.L[i]*.35+m*.65;
   }
-  $('lvl').style.width=Math.max(0,Math.min(100,topV/(need+10)*100))+'%';
-  if(t-SP.t0<500){cands.length=0;}           // let the noise floor settle after mic start
+  const med=[...SP.L].sort((a,b)=>a-b)[8];
+  let topV=-1e9;const cands=[];
+  for(let i=0;i<17;i++){
+    const L=SP.L[i],h=SP.hist[i],prom=L-med;
+    const recent=h.slice(-8),minRecent=recent.length?Math.min(...recent):L,minLong=h.length?Math.min(...h):L;
+    h.push(L);if(h.length>20)h.shift();
+    if(prom>topV)topV=prom;
+    if(t-SP.t0<400||t-SP.acc[i]<220)continue;
+    // a new pluck: clear jump, or (for the note we're waiting for) a smaller re-pluck of a ringing tine
+    if(L-minRecent>=4&&prom>=need)cands.push(i);
+    else if(SP.want.has(i)&&L-minLong>=1.8&&prom>=need-2)cands.push(i);
+  }
+  $('lvl').style.width=Math.max(0,Math.min(100,topV/(need+12)*100))+'%';
   if(cands.length&&!SP.win)SP.win={t0:t,peak:Float32Array.from(SP.L),rose:new Set()};
   if(SP.win){
     const w=SP.win;for(let i=0;i<17;i++)if(SP.L[i]>w.peak[i])w.peak[i]=SP.L[i];
-    cands.forEach(c=>w.rose.add(c.i));
-    if(t-w.t0>=70){
-      const pk=[...w.peak],med=[...pk].sort((x,y)=>x-y)[8],mx=Math.max(...pk);
+    cands.forEach(i=>w.rose.add(i));
+    if(t-w.t0>=60){
+      const pk=[...w.peak],pmed=[...pk].sort((x,y)=>x-y)[8],mx=Math.max(...pk);
       for(const i of w.rose){
-        if(pk[i]<mx-10||pk[i]-med<14)continue;  // must clearly stand out (not a click or a harmonic)
-        SP.last[i]=t;onNote(LANES[i],'mic');SP.show=i;SP.showT=t;
+        if(pk[i]<mx-12||pk[i]-pmed<need-2)continue;   // not a click and not a weaker harmonic
+        SP.acc[i]=t;SP.hist[i]=[SP.L[i]];            // this attack is used up
+        onNote(LANES[i],'mic');SP.show=i;SP.showT=t;
       }
       SP.win=null;
     }
@@ -586,7 +593,7 @@ function loop(t){
     if(S.playing&&!S.done){
       let np=S.pos+dt*bps();
       if(S.pos<0){const b=Math.ceil(-np);$('banner').textContent=b>0&&b<4?b:'';}else $('banner').textContent='';
-      if(S.mode==='wait'&&!S.demo){const tg=nextTargets();if(tg.length)np=Math.min(np,tg[0].t);}
+      if(S.mode==='wait'&&!S.demo){const tg=nextTargets();if(tg.length)np=Math.min(np,tg[0].t);SP.want=new Set(tg.flatMap(n=>set.oct?LANES.map((m,i)=>m%12===n.midi%12?i:-1).filter(i=>i>=0):[n.lane]));}else SP.want=new Set();
       S.pos=np;
       if(S.demo){for(const n of S.notes){if(!n.state&&n.t<=S.pos){tone(n.midi);hitFx(n,'','#fff');}}}
       if(S.mode==='flow'&&!S.demo){const win=.32*bps();for(const n of S.notes){if(!n.state&&S.pos-n.t>win){n.state=2;n.missed=true;n.fx=1;S.miss++;hud();}}}
