@@ -209,6 +209,37 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <canvas id="cv2"></canvas>
 </section>
 
+<!-- ROTATE HINT -->
+<style>
+#rot{position:fixed;inset:0;z-index:20;background:rgba(13,26,22,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
+#rot svg{width:90px;height:90px;animation:rt 2s ease-in-out infinite}
+@keyframes rt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rot b{font-size:24px;font-weight:900}#rot p{margin:0;color:var(--mute)}
+@media (orientation:portrait){body.inplay:not(.portraitok) #rot{display:flex}}
+@media (orientation:landscape) and (max-height:620px){
+  #player.on{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr)}
+  #player .top{grid-column:1;padding:4px 10px}#player .prog{grid-column:1}#player .hud{grid-column:1;padding:4px 14px 0}
+  #stage{grid-column:1;grid-row:4}
+  #player .bar{grid-column:2;grid-row:1/5;flex-direction:column;padding:10px 12px;gap:10px;background:rgba(255,255,255,.03)}
+  #player .mic{flex-direction:column;height:auto;width:72px;padding:10px 4px;border-radius:20px;font-size:12px;gap:2px;text-align:center}
+  #player .ib{width:40px;height:40px}#player .top .ib{width:40px;height:40px}
+  .ttl b{font-size:16px}.hud .big{font-size:18px}
+  #tuner .tmain{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4px 22px;align-items:start}
+  #tuner .tnote,#tuner .gauge,#tuner .cents{grid-column:1}
+  #tuner .advice,#tuner .chips,#tuner .tline,#tuner .ttip{grid-column:2}
+  #tuner .tnote{grid-row:1}#tuner .gauge{grid-row:2}#tuner .cents{grid-row:3}
+  #tuner .advice{grid-row:1;margin-top:4px}#tuner .chips{grid-row:2;align-self:center}#tuner .tline{grid-row:3}#tuner .ttip{grid-row:4}
+  #tuner .tnote .big{font-size:56px}#tuner .gauge{max-width:280px}
+  .hero{padding-top:10px}
+}
+</style>
+<div id="rot">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#f5c451" stroke-width="4" stroke-linecap="round"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M28 50h8"/></svg>
+  <b>Turn your phone sideways</b>
+  <p>Kalimba Flow plays best in landscape. If it doesn't rotate, switch off Portrait Orientation Lock in Control Centre.</p>
+  <button class="btn" id="rot-ok" style="max-width:240px;padding:0 20px">Stay in portrait</button>
+</div>
+
 <!-- SHEETS -->
 <style>
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -372,8 +403,8 @@ async function toggleMic(){
   try{
     const a=ctx();
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const src=a.createMediaStreamSource(stream);an=a.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);src.connect(an);
-    micOn=true;micUI();
+    const src=a.createMediaStreamSource(stream);an=a.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;fbuf=null;buf=new Float32Array(an.fftSize);src.connect(an);
+    micOn=true;SP.t0=performance.now();SP.win=null;micUI();
   }catch(err){
     $('mic-msg').textContent=!navigator.mediaDevices?'This page needs to be opened from a secure https:// link to use the microphone.':'The microphone was blocked ('+(err.name||'error')+').';
     openSheet('s-mic');
@@ -402,12 +433,13 @@ function openSong(id){
   const s=SONGS.concat(mine).find(x=>x.id===id); if(!s)return;
   S.song=s;const p=parse(s.n);S.notes=p.notes;S.len=p.len;
   $('p-title').textContent=s.title;$('p-sub').textContent=S.notes.length+' notes · '+s.bpm+' bpm';
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));$('player').classList.add('on');
+  show('player');
   reset();resize();
 }
 function reset(){
   S.notes.forEach(n=>{n.state=0;n.fx=0});
   Object.assign(S,{pos:-4,playing:false,score:0,hits:0,perfect:0,good:0,miss:0,wrong:0,done:false,fx:[],lastAccepted:-1});
+  if(S.mode==='wait'&&S.notes.length){S.playing=true;}
   playUI();hud();$('banner').textContent='';
 }
 const bps=()=>S.song.bpm/60*(set.spd/100);
@@ -447,30 +479,48 @@ function onNote(midi,src){
   hud();
 }
 
+/* note detection: watch the 17 kalimba frequencies in the spectrum and fire when one jumps up */
+const SP={t0:0,win:null,L:new Float32Array(17).fill(-140),nf:new Float32Array(17).fill(-100),hist:[...Array(17)].map(()=>[]),last:new Float64Array(17),bins:null,lastT:0,lastL:-200,show:-1,showT:0};
+let fbuf=null;
 function listen(t){
   if(!micOn||!an||S.demo)return;
-  const r=detect();
-  const thr=.03*Math.pow(.7,set.sens-1)+.002;
-  $('lvl').style.width=Math.min(100,r.rms/thr*30)+'%';
-  const m=r.f?Math.round(69+12*Math.log2(r.f/440)):-1;
-  if(r.rms>thr*.6&&m>0)$('heard').textContent=set.letters?letOf(m):(LANES.includes(m)?dotted(m):letOf(m));
-  // onset
-  if(r.rms>thr&&r.rms>env*1.7&&t-lastOnset>90){lastOnset=t;vote={t,v:{}};}
-  env=Math.max(r.rms,env*.93);
-  if(vote){
-    if(m>0&&r.c>.7){vote.v[m]=(vote.v[m]||0)+1;if(vote.v[m]>=2){onNote(m,'onset');vote=null;}}
-    if(vote&&t-vote.t>160)vote=null;
+  if(!fbuf||fbuf.length!==an.frequencyBinCount){fbuf=new Float32Array(an.frequencyBinCount);const bh=ac.sampleRate/an.fftSize;SP.bins=LANES.map(m=>{const f=440*2**((m-69)/12);return[Math.floor(f*.982/bh),Math.ceil(f*1.018/bh)]});}
+  an.getFloatFrequencyData(fbuf);
+  const need=18-set.sens,cands=[];let top=-1,topV=-1e9;
+  for(let i=0;i<17;i++){
+    let m=-200,am=0;const[lo,hi]=SP.bins[i];for(let b=lo;b<=hi;b++)if(fbuf[b]>m){m=fbuf[b];am=b;}
+    if((am===lo&&fbuf[lo-1]>m)||(am===hi&&fbuf[hi+1]>m))m-=25; // energy belongs to a neighbouring tine
+    const L=SP.L[i]=SP.L[i]*.35+m*.65,h=SP.hist[i];
+    const minPast=h.length?Math.min(...h):L;h.push(L);if(h.length>8)h.shift();
+    SP.nf[i]+=(L-SP.nf[i])*(L<SP.nf[i]?.25:.008);
+    const above=L-SP.nf[i];
+    if(above>topV){topV=above;top=i;}
+    if(L-minPast>=4&&above>=need&&t-SP.last[i]>140)cands.push({i,L});
   }
-  // stable pitch fallback (wait mode, a different note than last accepted)
-  if(m>0&&r.c>.8&&r.rms>thr*.5){if(stable.m===m)stable.k++;else stable={m,k:1};}else stable={m:-1,k:0};
-  if(S.mode==='wait'&&stable.k===4&&m!==S.lastAccepted)onNote(m,'stable');
+  $('lvl').style.width=Math.max(0,Math.min(100,topV/(need+10)*100))+'%';
+  if(t-SP.t0<500){cands.length=0;}           // let the noise floor settle after mic start
+  if(cands.length&&!SP.win)SP.win={t0:t,peak:Float32Array.from(SP.L),rose:new Set()};
+  if(SP.win){
+    const w=SP.win;for(let i=0;i<17;i++)if(SP.L[i]>w.peak[i])w.peak[i]=SP.L[i];
+    cands.forEach(c=>w.rose.add(c.i));
+    if(t-w.t0>=70){
+      const pk=[...w.peak],med=[...pk].sort((x,y)=>x-y)[8],mx=Math.max(...pk);
+      for(const i of w.rose){
+        if(pk[i]<mx-10||pk[i]-med<14)continue;  // must clearly stand out (not a click or a harmonic)
+        SP.last[i]=t;onNote(LANES[i],'mic');SP.show=i;SP.showT=t;
+      }
+      SP.win=null;
+    }
+  }
+  if(t-SP.showT<600&&SP.show>=0){const m=LANES[SP.show];$('heard').textContent=set.letters?letOf(m):dotted(m);}
+  else if(t-SP.showT>1500)$('heard').textContent='–';
 }
 
 /* ---------- canvas ---------- */
 const cv=$('cv');let g=cv.getContext('2d'),W=0,H=0,dpr=1;
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(3,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);}
-addEventListener('resize',resize);
-const geo=()=>{const m=Math.max(6,W*.025),lw=(W-2*m)/17,kY=H*.6;return{m,lw,kY,hit:kY-8,bridge:H-Math.max(18,(H-kY)*.14)}};
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(()=>{resize();if($('free').classList.contains('on'))sizeFree();},300));
+const geo=()=>{const m=Math.max(6,W*.025),lw=(W-2*m)/17,kY=H*(W>H?.52:.6);return{m,lw,kY,hit:kY-8,bridge:H-Math.max(18,(H-kY)*.14)}};
 function rr(x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);}
 function draw(){
   const G=geo();g.clearRect(0,0,W,H);
@@ -482,11 +532,11 @@ function draw(){
     if(tg.some(n=>n.lane===i)){const gr=g.createLinearGradient(0,0,0,G.hit);gr.addColorStop(0,'rgba(245,196,81,0)');gr.addColorStop(1,'rgba(245,196,81,.22)');g.fillStyle=gr;g.fillRect(x,0,G.lw,G.hit);}
   }
   // notes
-  const ppb=G.hit/5.2;
+  const ppb=Math.max(G.hit/5.2,G.lw*1.15);
   for(const n of S.notes){
     const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;
     if(n.state&&n.fx<=0)continue;
-    const x=G.m+n.lane*G.lw+G.lw*.08,w=G.lw*.84,y=G.hit-dt*ppb,h=Math.max(w*.9,Math.min(n.d*ppb-4,ppb*2));
+    const x=G.m+n.lane*G.lw+G.lw*.08,w=G.lw*.84,y=G.hit-dt*ppb,h=Math.max(Math.min(w*.9,ppb*.85),Math.min(n.d*ppb-4,ppb*2));
     const col=COLORS[octOf(n.midi)];
     g.globalAlpha=n.state?n.fx:(n.missed?.3:1);
     rr(x,y-h,w,h,w/2.2);g.fillStyle=n.missed?'#55625b':col;g.fill();
@@ -563,7 +613,7 @@ function finish(){
 }
 
 /* ---------- controls ---------- */
-$('back').onclick=()=>{S.playing=false;S.demo=false;$('player').classList.remove('on');$('home').classList.add('on');renderHome();};
+$('back').onclick=()=>{S.playing=false;S.demo=false;show('home');};
 $('play').onclick=()=>{ctx();if(S.done)reset();S.demo=false;S.playing=!S.playing;playUI();};
 $('restart').onclick=()=>{S.demo=false;reset();};
 $('demo').onclick=()=>{ctx();reset();S.demo=true;S.playing=true;playUI();};
@@ -589,7 +639,8 @@ cv.addEventListener('pointerdown',e=>{
   onNote(LANES[i],'tap');
 });
 /* ---------- views ---------- */
-function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));if(id==='free')sizeFree();if(id==='home')renderHome();}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('inplay',id==='player'||id==='free');if(id==='free')sizeFree();if(id==='home')renderHome();}
+$('rot-ok').onclick=()=>document.body.classList.add('portraitok');
 $('go-tune').onclick=()=>{show('tuner');renderChips();};
 $('go-free').onclick=()=>{ctx();show('free');};
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
