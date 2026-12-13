@@ -564,7 +564,7 @@ function listen(t){
   }
   $('lvl').style.width=Math.max(0,Math.min(100,topV/(need+12)*100))+'%';
   // second tine of a swipe: once the first is confirmed, a clear peak on the other tine within ~1 s completes it
-  if(SP.chordT&&t-SP.chordT<1100&&S.mode==='wait'){for(const i of SP.want)if(t-SP.acc[i]>220&&SP.L[i]-med>=need-6){SP.acc[i]=t;onNote(LANES[i],'mic');}}
+  if(SP.chordT&&t-SP.chordT<1500&&S.mode==='wait'){for(const i of SP.want)if(t-SP.acc[i]>150&&(SP.L[i]-med>=need-9||SP.L[i]-Math.min(...SP.hist[i])>=5)){SP.acc[i]=t;onNote(LANES[i],'mic');}}
   if(cands.length&&!SP.win)SP.win={t0:t,peak:Float32Array.from(SP.L),rose:new Set()};
   if(SP.win){
     const w=SP.win;for(let i=0;i<17;i++)if(SP.L[i]>w.peak[i])w.peak[i]=SP.L[i];
@@ -720,14 +720,17 @@ $('sens').oninput=e=>{set.sens=+e.target.value;saveSet();};
 $('t-let').onclick=()=>{set.letters=!set.letters;saveSet();syncOpt();};
 $('t-oct').onclick=()=>{set.oct=!set.oct;saveSet();syncOpt();};
 $('t-snd').onclick=()=>{set.snd=!set.snd;saveSet();syncOpt();};
-cv.addEventListener('pointerdown',e=>{
-  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,G=geo();
-  if(y<G.kY-20)return;
-  const i=Math.floor((x-G.m)/G.lw);if(i<0||i>16)return;
-  if(set.snd)tone(LANES[i],.45);
+// touch: tap a tine, or slide across neighbouring tines for a swipe (each tine you cross plays and counts)
+const TP=new Map();
+function tineAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,G=geo();if(y<G.kY-20)return -1;const i=Math.floor((x-G.m)/G.lw);return i>=0&&i<17?i:-1;}
+function tapTine(i){
+  if(i<0)return;if(set.snd)tone(LANES[i],.45);
   if(!S.playing&&!S.done&&S.mode==='wait'&&S.pos<0){S.pos=-.001;S.playing=true;playUI();}
   onNote(LANES[i],'tap');
-});
+}
+cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,i);tapTine(i);});
+cv.addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;const i=tineAt(e);if(i>=0&&i!==TP.get(e.pointerId)){TP.set(e.pointerId,i);tapTine(i);}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>TP.delete(e.pointerId)));
 /* ---------- views ---------- */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('inplay',id==='player'||id==='free');if(id==='free')sizeFree();if(id==='home')renderHome();}
 $('rot-ok').onclick=()=>document.body.classList.add('portraitok');
