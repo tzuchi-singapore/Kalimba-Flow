@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="sec"><h2>Christmas</h2><div class="grid" id="g-xmas"></div></div>
   <div class="sec"><h2>Everyday favourites</h2><div class="grid" id="g-classic"></div></div>
   <div class="sec"><h2>My songs</h2><div class="grid" id="g-mine"></div></div>
-  <div class="tips"><b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody, and ★4 and ★5 add <b>double keys</b>: two notes joined by a bar with an arrow. Brush your thumb across both neighbouring tines in one stroke so they ring back to back.</div>
+  <div class="tips"><b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody. ★4 adds a <b>bass note</b> under the melody (two notes joined by a dotted line: play both thumbs together), and ★5 adds gentle chord ripples and the odd <b>swipe</b> (an arrow between neighbouring tines: one quick diagonal stroke).</div>
 </section>
 
 <!-- PLAYER -->
@@ -167,6 +167,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .ttip{margin-top:16px;font-size:14px;color:var(--mute);background:rgba(255,255,255,.04);border-radius:14px;padding:12px 14px}
 .ttip b{color:var(--ink)}
 .mic.sm{height:44px;padding:0 14px;font-size:14px}
+.ring{margin-top:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);font-size:14px;color:var(--mute)}
+.ring b{color:var(--ink)}.ring.good b{color:var(--mint)}.ring.short b{color:var(--gold)}.ring.dull b{color:var(--rose)}
 </style>
 <section id="tuner" class="view">
   <div class="top">
@@ -190,6 +192,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <svg id="t-pic" viewBox="0 0 100 100"></svg>
       <div><b id="t-head">Waiting for a note</b><p id="t-how">Hold the kalimba still and pluck one tine. Mute the other tines with your fingers if they ring along.</p></div>
     </div>
+    <div class="ring" id="t-ring">Sound check: pluck a tine once and let it ring for 2 seconds.</div>
     <div class="chips" id="t-chips"></div>
     <div class="tline"><span id="t-mode">Auto: tuning whichever tine you pluck</span><button id="t-ref">Play reference</button></div>
     <div class="ttip"><b>How to tap:</b> small, gentle taps with the hammer, then pluck again and re-check. Aim for the green zone (within 5 cents).<br><b>Still sounds dull?</b> Check that each tine sits straight and centred, nothing touches the tines, and the bridge screws are snug. A thumb pick or plucking nearer the tip also gives a brighter tone.</div>
@@ -229,7 +232,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   #tuner .tnote,#tuner .gauge,#tuner .cents{grid-column:1}
   #tuner .advice,#tuner .chips,#tuner .tline,#tuner .ttip{grid-column:2}
   #tuner .tnote{grid-row:1}#tuner .gauge{grid-row:2}#tuner .cents{grid-row:3}
-  #tuner .advice{grid-row:1;margin-top:4px}#tuner .chips{grid-row:2;align-self:center}#tuner .tline{grid-row:3}#tuner .ttip{grid-row:4}
+  #tuner .advice{grid-row:1;margin-top:4px}#tuner .ring{grid-column:1;grid-row:4}#tuner .chips{grid-row:2;align-self:center}#tuner .tline{grid-row:3}#tuner .ttip{grid-row:4}
   #tuner .tnote .big{font-size:56px}#tuner .gauge{max-width:280px}
   .hero{padding-top:10px}
 }
@@ -316,16 +319,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 const LANES=[86,83,79,76,72,69,65,62,60,64,67,71,74,77,81,84,88]; // 17-key C major, left→right
 const DEG=[0,2,4,5,7,9,11], NAMES=['C','D','E','F','G','A','B'];
 const SONGS=[
- {id:'hb',cat:'classic',title:'Happy Birthday',bpm:96,lv:2,n:"5_ 5_ 6 5 1' 7- | 5_ 5_ 6 5 2' 1'- | 5_ 5_ 5' 3' 1' 7 6- | 4'_ 4'_ 3' 1' 2' 1'--"},
- {id:'jb',cat:'xmas',title:'Jingle Bells',bpm:120,lv:2,n:"3' 3' 3'- | 3' 3' 3'- | 3' 5' 1'. 2'_ | 3'--- | 4' 4' 4'. 4'_ | 4' 3' 3' 3'_ 3'_ | 3' 2' 2' 3' | 2'- 5'- | 3' 3' 3'- | 3' 3' 3'- | 3' 5' 1'. 2'_ | 3'--- | 4' 4' 4'. 4'_ | 4' 3' 3' 3'_ 3'_ | 5' 5' 4' 2' | 1'---"},
- {id:'ww',cat:'xmas',title:'We Wish You a Merry Christmas',bpm:110,lv:3,n:"5 | 1' 1'_ 2'_ 1'_ 7_ | 6 6 6 | 2' 2'_ 3'_ 2'_ 1'_ | 7 5 5 | 3' 3'_ 4'_ 3'_ 2'_ | 1' 6 5_ 5_ | 6 2' 7 | 1'-- 5 | 1' 1' 1' | 7- 7 | 1' 7 6 | 5- 2' | 3' 2' 1' | 5' 5 5_ 5_ | 6 2' 7 | 1'--"},
- {id:'sn',cat:'xmas',title:'Silent Night',bpm:132,lv:2,n:"5. 6_ 5 3-- | 5. 6_ 5 3-- | 2'- 2' 7-- | 1'- 1' 5-- | 6- 6 1'. 7_ 6 | 5. 6_ 5 3-- | 6- 6 1'. 7_ 6 | 5. 6_ 5 3-- | 2'- 2' 4'. 2'_ 7 | 1'-- 3'-- | 1'. 5_ 3 5. 4_ 2 | 1'-----".replace(/1'-----$/,"1-----")},
- {id:'jw',cat:'xmas',title:'Joy to the World',bpm:100,lv:3,n:"1' 7_. 6__ 5. 4_ | 3 2 1. 5_ | 6. 6_ 7. 7_ | 1'.- 1'_ | 1'_ 7_ 6_ 5_ 5. 4_ | 3_ 1'_ 1'_ 7_ 6_ 5_ 5. 4_ | 3 3 3 3_ 4_ | 5-. 4_ 3_ | 2 2 2 2_ 3_ | 4-. 3_ 2_ | 1_ 1' 6 5. 4_ 3 4 | 3- 2- | 1---"},
- {id:'gx',cat:'love',title:'感谢此生遇见你',sub:'Thank you for meeting me in this life',bpm:70,lv:3,n:"1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''--- | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''---"},
- {id:'ws',cat:'love',title:'无数个我们',sub:'Countless versions of us',bpm:76,lv:4,n:"6:0.5 6:1 3:0.75 5:0.25 3:0.25 3:0.5 1:0.5 1:0.25 | 6:0.5 6:0.75 3:0.75 5:0.5 1:0.25 1:0.5 3:0.5 5:0.25 | 5:0.25 3:0.5 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 3:0.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 5:0.5 1:1 1:0.75 2:0.5 2:0.75 | 2':0.25 3':0.5 2':0.25 6:0.5 6:0.5 5':0.25 3':1 3':0.25 | 3':0.75 5':0.75 6':0.25 5':0.5 5':0.5 3':0.75 5':0.25 3':0.75 | 1':0.25 2':0.25 3':0.25 2':0.25 3':0.75 1':1.25 6:0.25 | 1':0.25 6:0.25 1':0.25 6:0.75 2':0.5 2':1.5 3':0.5 5':1.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.5 2:0.5 | 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 | 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 3:0.25 1:0.25 1:1.25 | 6:0.25 6:0.5 6:0.25 6:0.25 6:0.25 | 6:0.25 6:0.5 6:0.5 6:0.25 7:0.25 1':0.75 1':0.5 1':0.75 | 6:0.5 6:0.5 6:0.5 6:0.75 3':1.25 3':0.5 2':0.25 1':0.5 5:1 | 5:1 2':0.75 3':0.5 5':0.75 2':1 3':2.25 5':0.75 6':1 7':0.5 1'':0.5 7':0.75 6':1.25 5':0.5 3':1.25 | 3':0.25 1':0.5 1':0.75 5':0.25 6':0.5 3':0.5 3':0.5 5':0.5 5':0.5 5':0.5 | 1':0.75 5':0.25 6':0.25 6':0.5 3':0.75 5':0.25 3':0.25 5':1 2':0.25 | 3':0.25 2':0.25 3':0.25 2':0.25 3':0.5 3':0.5 5':0.25 3':0.25 2':0.25 3':0.5 5':0.25 | 5':0.5 3':0.5 2':0.5 3':0.25 2':0.75 3':0.25 2':0.75 3':0.25 2':0.5 1':0.25 1':0.25 1':0.25 | 1':0.5 1':0.5 5':0.5 6':0.75 3':0.5 3':0.5 5':0.5 5':0.5 2':0.25 3':0.25 | 2':0.25 3':0.25 2':0.75 6:0.5 1':0.5 2':0.5 2':0.5 3':0.5 3':0.25 | 2':0.25 3':0.75 3':0.5 2':0.25 3':0.25 2':0.25 5':0.25 3':0.5 3':0.25 | 3':0.5 2':0.5 2':1.25 3':0.25 2':0.75 6':4.5 3':0.25 4':0.25 2':0.5 3':0.75 5':0.75"},
- {id:'nz',cat:'love',title:'你在哪一世我都会找到你',sub:'In every lifetime I will find you · chorus',bpm:62,lv:3,n:"5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':1.75 5:0.75 1':1.25 3':0.25 5':0.5 7:0.5 2':1 3':0.25 7:1.25 3:0.5 5:0.25 6:0.25 5:0.5 5:1 3:0.25 5:0.5 6:1.75 3':0.25 1':0.25 1':0.5 2':0.25 3':3.25 5:0.75 1':0.5 2':0.75 5':0.25 3':0.75 1':1.25 5:0.25 1':0.25 2':0.25 3':0.5 6':0.25 1':1 6':0.25 1':0.75 5:0.5 3:0.5 5:0.75 5':0.75 3':1.25 1':0.25 7:0.75 1':0.5 1':3.25 5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':3"},
- {id:'tw',cat:'classic',title:'Twinkle Twinkle Little Star',bpm:100,lv:1,n:"1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1- | 5 5 4 4 | 3 3 2- | 5 5 4 4 | 3 3 2- | 1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1-"},
- {id:'oj',cat:'classic',title:'Ode to Joy',bpm:108,lv:1,n:"3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2_ 2- | 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1_ 1-"},
+ {id:'hb',meter:3,pick:1,cat:'classic',title:'Happy Birthday',bpm:96,lv:2,n:"5_ 5_ 6 5 1' 7- | 5_ 5_ 6 5 2' 1'- | 5_ 5_ 5' 3' 1' 7 6- | 4'_ 4'_ 3' 1' 2' 1'--"},
+ {id:'jb',meter:4,pick:0,cat:'xmas',title:'Jingle Bells',bpm:120,lv:2,n:"3' 3' 3'- | 3' 3' 3'- | 3' 5' 1'. 2'_ | 3'--- | 4' 4' 4'. 4'_ | 4' 3' 3' 3'_ 3'_ | 3' 2' 2' 3' | 2'- 5'- | 3' 3' 3'- | 3' 3' 3'- | 3' 5' 1'. 2'_ | 3'--- | 4' 4' 4'. 4'_ | 4' 3' 3' 3'_ 3'_ | 5' 5' 4' 2' | 1'---"},
+ {id:'ww',meter:3,pick:1,cat:'xmas',title:'We Wish You a Merry Christmas',bpm:110,lv:3,n:"5 | 1' 1'_ 2'_ 1'_ 7_ | 6 6 6 | 2' 2'_ 3'_ 2'_ 1'_ | 7 5 5 | 3' 3'_ 4'_ 3'_ 2'_ | 1' 6 5_ 5_ | 6 2' 7 | 1'-- 5 | 1' 1' 1' | 7- 7 | 1' 7 6 | 5- 2' | 3' 2' 1' | 5' 5 5_ 5_ | 6 2' 7 | 1'--"},
+ {id:'sn',meter:6,pick:0,cat:'xmas',title:'Silent Night',bpm:132,lv:2,n:"5. 6_ 5 3-- | 5. 6_ 5 3-- | 2'- 2' 7-- | 1'- 1' 5-- | 6- 6 1'. 7_ 6 | 5. 6_ 5 3-- | 6- 6 1'. 7_ 6 | 5. 6_ 5 3-- | 2'- 2' 4'. 2'_ 7 | 1'-- 3'-- | 1'. 5_ 3 5. 4_ 2 | 1'-----".replace(/1'-----$/,"1-----")},
+ {id:'jw',meter:4,pick:0,cat:'xmas',title:'Joy to the World',bpm:100,lv:3,n:"1' 7_. 6__ 5. 4_ | 3 2 1. 5_ | 6. 6_ 7. 7_ | 1'.- 1'_ | 1'_ 7_ 6_ 5_ 5. 4_ | 3_ 1'_ 1'_ 7_ 6_ 5_ 5. 4_ | 3 3 3 3_ 4_ | 5-. 4_ 3_ | 2 2 2 2_ 3_ | 4-. 3_ 2_ | 1_ 1' 6 5. 4_ 3 4 | 3- 2- | 1---"},
+ {id:'gx',meter:4,pick:0,cat:'love',title:'感谢此生遇见你',sub:'Thank you for meeting me in this life',bpm:70,lv:3,n:"1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''--- | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''---"},
+ {id:'ws',meter:4,pick:0,cat:'love',title:'无数个我们',sub:'Countless versions of us',bpm:76,lv:4,n:"6:0.5 6:1 3:0.75 5:0.25 3:0.25 3:0.5 1:0.5 1:0.25 | 6:0.5 6:0.75 3:0.75 5:0.5 1:0.25 1:0.5 3:0.5 5:0.25 | 5:0.25 3:0.5 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 3:0.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 5:0.5 1:1 1:0.75 2:0.5 2:0.75 | 2':0.25 3':0.5 2':0.25 6:0.5 6:0.5 5':0.25 3':1 3':0.25 | 3':0.75 5':0.75 6':0.25 5':0.5 5':0.5 3':0.75 5':0.25 3':0.75 | 1':0.25 2':0.25 3':0.25 2':0.25 3':0.75 1':1.25 6:0.25 | 1':0.25 6:0.25 1':0.25 6:0.75 2':0.5 2':1.5 3':0.5 5':1.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.5 2:0.5 | 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 | 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 3:0.25 1:0.25 1:1.25 | 6:0.25 6:0.5 6:0.25 6:0.25 6:0.25 | 6:0.25 6:0.5 6:0.5 6:0.25 7:0.25 1':0.75 1':0.5 1':0.75 | 6:0.5 6:0.5 6:0.5 6:0.75 3':1.25 3':0.5 2':0.25 1':0.5 5:1 | 5:1 2':0.75 3':0.5 5':0.75 2':1 3':2.25 5':0.75 6':1 7':0.5 1'':0.5 7':0.75 6':1.25 5':0.5 3':1.25 | 3':0.25 1':0.5 1':0.75 5':0.25 6':0.5 3':0.5 3':0.5 5':0.5 5':0.5 5':0.5 | 1':0.75 5':0.25 6':0.25 6':0.5 3':0.75 5':0.25 3':0.25 5':1 2':0.25 | 3':0.25 2':0.25 3':0.25 2':0.25 3':0.5 3':0.5 5':0.25 3':0.25 2':0.25 3':0.5 5':0.25 | 5':0.5 3':0.5 2':0.5 3':0.25 2':0.75 3':0.25 2':0.75 3':0.25 2':0.5 1':0.25 1':0.25 1':0.25 | 1':0.5 1':0.5 5':0.5 6':0.75 3':0.5 3':0.5 5':0.5 5':0.5 2':0.25 3':0.25 | 2':0.25 3':0.25 2':0.75 6:0.5 1':0.5 2':0.5 2':0.5 3':0.5 3':0.25 | 2':0.25 3':0.75 3':0.5 2':0.25 3':0.25 2':0.25 5':0.25 3':0.5 3':0.25 | 3':0.5 2':0.5 2':1.25 3':0.25 2':0.75 6':4.5 3':0.25 4':0.25 2':0.5 3':0.75 5':0.75"},
+ {id:'nz',meter:4,pick:0,cat:'love',title:'你在哪一世我都会找到你',sub:'In every lifetime I will find you · chorus',bpm:62,lv:3,n:"5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':1.75 5:0.75 1':1.25 3':0.25 5':0.5 7:0.5 2':1 3':0.25 7:1.25 3:0.5 5:0.25 6:0.25 5:0.5 5:1 3:0.25 5:0.5 6:1.75 3':0.25 1':0.25 1':0.5 2':0.25 3':3.25 5:0.75 1':0.5 2':0.75 5':0.25 3':0.75 1':1.25 5:0.25 1':0.25 2':0.25 3':0.5 6':0.25 1':1 6':0.25 1':0.75 5:0.5 3:0.5 5:0.75 5':0.75 3':1.25 1':0.25 7:0.75 1':0.5 1':3.25 5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':3"},
+ {id:'tw',meter:4,pick:0,cat:'classic',title:'Twinkle Twinkle Little Star',bpm:100,lv:1,n:"1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1- | 5 5 4 4 | 3 3 2- | 5 5 4 4 | 3 3 2- | 1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1-"},
+ {id:'oj',meter:4,pick:0,cat:'classic',title:'Ode to Joy',bpm:108,lv:1,n:"3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2_ 2- | 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1_ 1-"},
 ];
 const COLORS={4:'#f5c451',5:'#5fd3b0',6:'#ff7aa2'};
 
@@ -371,26 +374,65 @@ function notesFor(s,lv){
     kept.forEach((n,i)=>{n.d=i+1<kept.length?kept[i+1].t-n.t:Math.max(n.d,p.len-n.t);});
     p.notes=kept;return p;
   }
-  // more keys: a double key (swipe two neighbouring tines) now and then, like real kalimba arrangements:
-  // ★4 on the held notes that end a phrase; ★5 also on some phrase openings. Never on quick notes, never crowded.
-  const many=lv===5,add=[],N=p.notes.filter(n=>!n.swipe),gapS=many?2.2:4.5;let lastS=-1e9;
-  const starts=new Set(p.notes.filter(n=>n.swipe).map(n=>n.t));
-  N.forEach((n,i)=>{
-    if(starts.has(n.t))return;
-    const ds=n.d*sec,next=N[i+1],prev=N[i-1];
-    const end=!next||ds>=(many?.7:1.0)||(next.t-(n.t+n.d))*sec>=.3||(many&&next&&next.t-Math.floor(next.t)<.01&&Math.floor(next.t)%4===0&&ds>=.5);   // ★5: also notes that lead into a new bar              // held note / phrase end / last note
-    const open=many&&prev&&(prev.d*sec>=1.0||(n.t-(prev.t+prev.d))*sec>=.3)&&ds>=.45;
-    if(!(end&&ds>=(many?.5:.9))&&!open)return;
-    if((n.t-lastS)*sec<gapS)return;
-    const deg=DEG.indexOf(n.midi%12),k=SCALE.indexOf(n.midi);
-    // harmony that fits: home note (1) pairs with the third above (1+3); others take the third below
-    let q=deg===0&&k+2<SCALE.length?SCALE[k+2]:partner(n.midi);
-    n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});lastS=n.t;
+  return arrange(p,s,lv);
+}
+window.__kf={get SONGS(){return SONGS},parse,levelsOf,notesFor,audio:()=>({ac:ctx(),master}),tone:(m,v,d)=>tone(m,v,d)};
+
+/* ---------- arranging: chords + left-thumb bass, the way kalimba covers are played ----------
+   ★4: melody + the chord's bass note under it at the start of each bar (two thumbs together)
+   ★5: also follows chord changes mid-bar, ripples chord notes under long melody notes,
+       and adds a neighbouring-tine swipe flourish on some held phrase endings            */
+const CHORDS=[{n:'C',pc:[0,4,7],w:.35},{n:'Dm',pc:[2,5,9],w:.1},{n:'Em',pc:[4,7,11],w:0},{n:'F',pc:[5,9,0],w:.25},{n:'G',pc:[7,11,2],w:.25},{n:'Am',pc:[9,0,4],w:.15}];
+function harmonize(notes,len,seg,pick){
+  const S0=[];for(let t=pick>0?pick-seg*Math.ceil(pick/seg):0;t<len;t+=seg)S0.push(t);
+  const fit=S0.map(t0=>CHORDS.map(c=>{let v=c.w;for(const n of notes){const ov=Math.min(n.t+n.d,t0+seg)-Math.max(n.t,t0);if(ov<=0)continue;
+    const w=ov*(Math.abs(n.t-t0)<.01?1.6:1);v+=c.pc.includes(n.midi%12)?w:-.6*w;}return v;}));
+  // best chord path (Viterbi): prefer V→I, a little stability, end on I
+  const K=CHORDS.length,sc=fit.map(()=>new Array(K).fill(-1e9)),bk=fit.map(()=>new Array(K).fill(0));
+  for(let k=0;k<K;k++)sc[0][k]=fit[0][k];
+  for(let i=1;i<fit.length;i++)for(let k=0;k<K;k++)for(let j=0;j<K;j++){
+    const tr=(j===4&&k===0?.3:0)+(j===k?.1:0)+(i===fit.length-1&&k===0?1:0),v=sc[i-1][j]+fit[i][k]+tr;
+    if(v>sc[i][k]){sc[i][k]=v;bk[i][k]=j;}}
+  let k=sc[sc.length-1].indexOf(Math.max(...sc[sc.length-1]));const path=new Array(fit.length);
+  for(let i=fit.length-1;i>=0;i--){path[i]=k;k=bk[i][k];}
+  return S0.map((t,i)=>({t,c:CHORDS[path[i]]}));
+}
+function arrange(p,s,lv){
+  const sec=60/(s.bpm||100),meter=s.meter||4,pick=s.pick||0,seg=meter===4?2:meter===6?3:meter;
+  // melody in the low tines leaves no room for a bass: lift it an octave if it still fits (like most kalimba covers)
+  {const ms=p.notes.map(n=>n.midi).sort((a,b)=>a-b),med=ms[ms.length>>1];
+   if(med<69&&ms[ms.length-1]+12<=88)p.notes.forEach(n=>{n.midi+=12;n.lane=LANES.indexOf(n.midi);});}
+  const mel=p.notes.filter(n=>!n.swipe);
+  const ch=harmonize(mel,p.len,seg,pick),add=[];
+  const melAt=t=>mel.filter(n=>Math.abs(n.t-t)<.01),melOver=t=>mel.find(n=>n.t<=t+.01&&n.t+n.d>t+.01);
+  const used=new Set(mel.map(n=>n.t.toFixed(3)+'/'+n.midi));
+  const put=(t,d,midi)=>{const key=t.toFixed(3)+'/'+midi;if(used.has(key)||!LANES.includes(midi))return false;used.add(key);add.push({t,d,midi,lane:LANES.indexOf(midi),swipe:false,acc:true});return true;};
+  // a chord note low on the kalimba (C4–B4), at least a fourth under the melody
+  const low=(pc,under)=>{const m=60+((pc%12)+12)%12;return m<=under-5?m:null;};
+  const bassFor=(c,under)=>low(c.pc[0],under)??low(c.pc[2],under)??low(c.pc[1],under);
+  let prev=null;
+  ch.forEach((x,i)=>{
+    if(x.t<0)return;
+    const barStart=Math.abs(((x.t-pick)%meter+meter)%meter)<.01,changed=!prev||prev.c!==x.c;prev=x;
+    if(!(barStart||(lv===5&&changed)))return;
+    const top=melOver(x.t)||melAt(x.t)[0];if(!top)return;
+    const nxt=ch[i+1]?ch[i+1].t:p.len,b=bassFor(x.c,top.midi);if(b===null)return;
+    put(x.t,nxt-x.t,b);
+    // ★5 ripple: under a long melody note, walk up the chord (root → 3rd → 5th) on the following beats
+    if(lv===5){const L=mel.find(n=>Math.abs(n.t-x.t)<.01);
+      if(L&&L.d*sec>=.9){const tones=x.c.pc.map(pc=>60+pc).map(m=>m<b?m+12:m).filter(m=>m>b&&m<=L.midi-3).sort((a,b)=>a-b);
+        let tt=x.t+1;for(const m of tones){if(tt>=x.t+L.d-.01||tt>=nxt-.01)break;put(tt,Math.min(1,x.t+L.d-tt),m);tt+=1;}}}
   });
+  // ★5 flourish: on a few held phrase endings, swipe the neighbouring tine if it belongs to the chord
+  if(lv===5){let last=-1e9;mel.forEach((n,i)=>{const nx=mel[i+1];
+    if(n.d*sec<1.2||(nx&&(nx.t-(n.t+n.d))*sec<.25&&n.d*sec<1.6)||(n.t-last)*sec<8)return;
+    const c=(ch.filter(x=>x.t<=n.t+.01).pop()||ch[0]).c,k=SCALE.indexOf(n.midi);
+    const q=[SCALE[k-2],SCALE[k+2]].find(m=>m&&c.pc.includes(m%12));if(!q)return;
+    if(add.some(a=>Math.abs(a.t-n.t)<.01))return;           // the bass already plays here
+    n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});last=n.t;});}
   p.notes=p.notes.concat(add).sort((a,b)=>a.t-b.t||a.lane-b.lane);
   return p;
 }
-window.__kf={get SONGS(){return SONGS},parse,levelsOf,notesFor};
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const octOf=m=>Math.floor(m/12)-1;
 const numOf=m=>DEG.indexOf(m%12)+1;
@@ -438,21 +480,40 @@ $('a-save').onclick=()=>{
 
 /* ---------- audio ---------- */
 let ac=null,an=null,buf=null,micOn=false,stream=null,out=null;
+let noiseBuf=null,master=null;
 function ctx(){
   if(!ac){
     ac=new (window.AudioContext||window.webkitAudioContext)();
-    out=ac.createGain();out.gain.value=.9;out.connect(ac.destination);
-    // small wooden-box reverb
-    const len=ac.sampleRate*1.4,ir=ac.createBuffer(2,len,ac.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
-    const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.28;out.connect(cv);cv.connect(wet);wet.connect(ac.destination);
+    // body of the kalimba: warm wooden box + a touch of air, then a soft room
+    const eq1=ac.createBiquadFilter();eq1.type='peaking';eq1.frequency.value=240;eq1.Q.value=1.1;eq1.gain.value=3;
+    const eq2=ac.createBiquadFilter();eq2.type='peaking';eq2.frequency.value=1150;eq2.Q.value=.9;eq2.gain.value=1.5;
+    const eq3=ac.createBiquadFilter();eq3.type='highshelf';eq3.frequency.value=7000;eq3.gain.value=-4;
+    const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.25;
+    out=ac.createGain();out.gain.value=.8;out.connect(eq1);eq1.connect(eq2);eq2.connect(eq3);eq3.connect(comp);comp.connect(ac.destination);master=comp;
+    // smooth, slightly dark stereo reverb (2.4 s tail, short pre-delay)
+    const sr=ac.sampleRate,len=Math.floor(sr*2.4),pre=Math.floor(sr*.015),ir=ac.createBuffer(2,len,sr);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=pre;i<len;i++){const x=(i-pre)/(len-pre),k=.25+.7*x;lp=lp*k+(Math.random()*2-1)*(1-k);d[i]=lp*Math.pow(1-x,2.6)*1.6;}}
+    const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.34;out.connect(cv);cv.connect(wet);wet.connect(comp);
+    noiseBuf=ac.createBuffer(1,Math.floor(sr*.06),sr);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   }
   if(ac.state==='suspended')ac.resume(); return ac;
 }
 function tone(midi,vol=.5,delay=0){
-  const a=ctx(),t=a.currentTime+delay,f=440*2**((midi-69)/12),dec=2.6-(midi-60)*.05;
-  const part=(ratio,v,d)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*ratio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);};
-  part(1,vol,dec);part(2,vol*.06,dec*.5);part(5.93,vol*.22,.25);part(13.3,vol*.06,.06);
+  const a=ctx(),t=a.currentTime+delay,f=440*2**((midi-69)/12);
+  const t60=60/(9+Math.max(0,midi-60)*.55);          // low tines ring ~7 s, top tines ~2.5 s
+  const lane=LANES.indexOf(midi),bus=a.createGain();bus.gain.value=1;
+  if(a.createStereoPanner&&lane>=0){const pn=a.createStereoPanner();pn.pan.value=(lane-8)/8*.45;bus.connect(pn);pn.connect(out);}else bus.connect(out);
+  const part=(ratio,v,d,det=0)=>{const fq=f*ratio;if(fq>14000)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';
+    o.frequency.setValueAtTime(fq*(1.003+det),t);o.frequency.exponentialRampToValueAtTime(fq*(1+det),t+.05);   // tiny pitch drop as the tine settles
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0006,t+d);
+    o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05);};
+  part(1,vol,t60);part(1,vol*.22,t60*.85,.0006);           // main ring + a gently beating twin for shimmer
+  part(2,vol*.07,t60*.3);part(3,vol*.018,t60*.15);         // soft harmonics
+  part(5.95,vol*.2,.16);part(13.6,vol*.05,.045);           // the bright metallic 'ping' of a tine, gone in a moment
+  // thumb on metal: a short filtered tick and a soft thud
+  const tick=(type,fq,q,v,d)=>{const n=a.createBufferSource(),bf=a.createBiquadFilter(),g=a.createGain();n.buffer=noiseBuf;bf.type=type;bf.frequency.value=fq;bf.Q.value=q;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);n.connect(bf);bf.connect(g);g.connect(bus);n.start(t);n.stop(t+d+.01);};
+  tick('bandpass',Math.min(6000,f*5),1.2,vol*.09,.014);tick('lowpass',380,.7,vol*.12,.03);
 }
 async function toggleMic(){
   if(micOn){stream&&stream.getTracks().forEach(t=>t.stop());micOn=false;an=null;micUI();return;}
@@ -493,6 +554,7 @@ function openSong(id){
 function loadLevel(){
   const s=S.song,p=notesFor(s,S.lv);S.notes=p.notes;S.len=p.len;
   {const grp={};S.notes.forEach(n=>{n.roll=0;if(n.swipe)(grp[n.t]=grp[n.t]||[]).push(n);});
+   for(const k in grp){const g=grp[k];if(g.length===2&&Math.abs(g[0].lane-g[1].lane)!==1)g.forEach(n=>n.swipe=false);}
    for(const k in grp)grp[k].sort((a,b)=>a.midi-b.midi).forEach((n,i)=>n.roll=i);}
   const sw=new Set(S.notes.filter(n=>n.swipe).map(n=>n.t)).size;
   $('p-title').textContent=s.title;
@@ -641,6 +703,11 @@ function draw(){
     g.globalAlpha=1;
     if(n.state)n.fx-=.06;
   }
+  // two-thumb pairs (melody + bass, same moment): a dotted line between them
+  {const grp={};for(const n of S.notes){if(n.swipe||(n.state&&n.fx<=0))continue;const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;(grp[n.t]=grp[n.t]||[]).push(n);}
+   for(const k in grp){const ns=grp[k];if(ns.length<2)continue;const lo=Math.min(...ns.map(n=>n.lane)),hi=Math.max(...ns.map(n=>n.lane)),y=G.hit-(ns[0].t-S.pos)*ppb-G.lw*.38;
+     g.globalAlpha=ns[0].state?Math.max(0,ns[0].fx):.9;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2.5;g.setLineDash([3,5]);
+     g.beginPath();g.moveTo(G.m+(lo+.92)*G.lw,y);g.lineTo(G.m+(hi+.08)*G.lw,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;}}
   // swipe pairs: diagonal arrow from the first tine to the second (one quick thumb stroke)
   {const grp={};for(const n of S.notes){if(!n.swipe||(n.state&&n.fx<=0))continue;const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;(grp[n.t]=grp[n.t]||[]).push(n);}
    for(const k in grp){const ns=grp[k].sort((a,b)=>a.roll-b.roll);if(ns.length<2)continue;
@@ -759,11 +826,11 @@ document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=toggleMic);
 
 /* ---------- tuner ---------- */
-const T={lock:-1,hist:[],res:store.get('kf_tune',{}),cur:null,quiet:0};
+const T={lock:-1,hist:[],res:store.get('kf_tune',{}),ring:store.get('kf_ring',{}),cur:null,quiet:0,rc:null};
 function renderChips(){
   const G=Math.max(...LANES.map((m,i)=>8-Math.abs(i-8)));
   $('t-chips').innerHTML=LANES.map((m,i)=>{
-    const r=T.res[m],cls=r==null?'':Math.abs(r)<=5?'g':r<0?'l':'h',h=34+(8-Math.abs(i-8))*7;
+    const r=T.res[m],cls=r==null?'':Math.abs(r)<=4?'g':r<0?'l':'h',h=34+(8-Math.abs(i-8))*7;
     const sel=(T.lock===m||(T.lock<0&&T.cur===m))?' sel':'';
     return `<button class="chip ${cls}${sel}" data-m="${m}" aria-label="${letOf(m)}"><span>${r==null?'·':(r>0?'+':'')+r}</span><i style="height:${h}px"></i><span>${dotted(m)}</span></button>`;
   }).join('');
@@ -777,11 +844,48 @@ const PIC={
  wait:'<g fill="#d9dee1" opacity=".5"><rect x="44" y="14" width="12" height="78" rx="6"/></g><rect x="10" y="40" width="80" height="8" rx="4" fill="#3a2010"/>'
 };
 $('t-pic').innerHTML=PIC.wait;
+/* Sound check: how long a tine rings and whether it buzzes. Real kalimbas that sound rich ring a long time
+   (low tines ~6–7 s, top tines ~2–3 s) with a clean tone; a short ring or a buzz means the tine needs attention. */
+let tfb=null;
+function ringStart(t,r,m){
+  const R=T.rc;if(R&&R.m===m&&t-R.t0<1700)return;
+  const db=20*Math.log10(r.rms+1e-9),L=T.lastPk;if(L&&t-L.t<250&&L.db>db-1)T.rc={m,t0:L.t,pk:L.db,floor:L.floor,hiBase:L.hiBase,pts:[],hi:[],done:false};
+}
+function ringFrame(t,r){
+  const db=20*Math.log10(r.rms+1e-9);
+  // remember the most recent attack (a jump of 5 dB+) so a measurement can start from it
+  if(!tfb||tfb.length!==an.frequencyBinCount)tfb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(tfb);
+  const bh=ac.sampleRate/an.fftSize,hiBand=f=>{let sum=0,n=0;for(let q=Math.floor(2500/bh);q<Math.floor(8000/bh);q++){if(f){const h=q*bh/f;if(Math.abs(h-Math.round(h))<.06||Math.abs(h-5.95)<.15)continue;}sum+=10**(tfb[q]/10);n++;}return 10*Math.log10(sum/Math.max(1,n)+1e-20);};
+  // room background: level and high-frequency hiss, tracked while nothing is ringing
+  // background = the quietest 10% of the last ~3 s (works even when you pluck one tine after another)
+  const hb=hiBand(0);T.bg=T.bg||[];if(isFinite(db)&&isFinite(hb)&&db>-140)T.bg.push([db,hb]);if(T.bg.length>180)T.bg.shift();
+  if(T.bg.length>10){const a=T.bg.map(x=>x[0]).sort((x,y)=>x-y),b=T.bg.map(x=>x[1]).sort((x,y)=>x-y),k=Math.floor(T.bg.length*.1);T.floor=a[k];T.hiBase=b[k];}else{T.floor=-60;T.hiBase=-100;}
+  if(db>(T.prevDb??-99)+5&&r.rms>.004)T.lastPk={t,db,floor:T.floor,hiBase:T.hiBase};else if(T.lastPk&&db>T.lastPk.db&&t-T.lastPk.t<120)T.lastPk.db=db;
+  T.prevDb=db;const C=T.rc;if(!C||C.done)return;
+  const dt=t-C.t0;if(dt<120){C.pk=Math.max(C.pk,db);return;}
+  if(db>C.pk-42&&db>C.floor+8)C.pts.push([dt/1000,db]);      // only while the note is clearly above the room noise
+  if(dt>250&&dt<700&&db>C.floor+20)C.hi.push(hiBand(440*2**((C.m-69)/12))-C.hiBase);   // sizzle above the room's own hiss
+  if(dt>=1600){C.done=true;
+    const m=C.m,P=C.pts.filter(p=>p[0]>.2),el=$('t-ring'),nm=(set.letters?letOf(m):dotted(m));
+    if(P.length<3){el.className='ring';el.textContent='Sound check: that pluck was too soft to measure. Pluck once a little firmer and let it ring.';return;}
+    const mx=P.reduce((a,p)=>a+p[0],0)/P.length,my=P.reduce((a,p)=>a+p[1],0)/P.length;
+    let num=0,den=0;for(const p of P){num+=(p[0]-mx)*(p[1]-my);den+=(p[0]-mx)**2;}
+    const slope=den?num/den:0,t60=Math.min(15,slope<-.5?-60/slope:15),exp=60/(9+Math.max(0,m-60)*.55),q=t60/exp;
+    const hiAvg=C.hi.length?C.hi.reduce((a,b)=>a+b,0)/C.hi.length:-99,buzz=C.hi.length>=3&&hiAvg>10;
+    window.__kfRing={t60,q,hiAvg};
+    T.ring[m]={t60,q,buzz};store.set('kf_ring',T.ring);
+    if(buzz){el.className='ring dull';el.innerHTML=`<b>${nm}: buzzing.</b> Something is rattling: check the tine sits straight and firm under the bridge, nothing touches it (stickers, the next tine, your fingers), and the bridge screws are snug.`;}
+    else if(q>=.7){el.className='ring good';el.innerHTML=`<b>${nm}: rings ${t60.toFixed(1)} s, a rich, healthy tone.</b>`;}
+    else if(q>=.4){el.className='ring short';el.innerHTML=`<b>${nm}: rings ${t60.toFixed(1)} s, a bit short</b> (a good one rings about ${exp.toFixed(1)} s). Pluck nearer the tip, keep your palm off the tines, and check the tine is pressed firmly into the bridge.`;}
+    else {el.className='ring dull';el.innerHTML=`<b>${nm}: rings only ${t60.toFixed(1)} s, a dull tone</b> (a good one rings about ${exp.toFixed(1)} s). Usually the tine isn't seated firmly or something is damping it: re-seat it with a firm tap down at the bridge, snug the bridge screws, and make sure nothing touches it.`;}
+  }
+}
 function tuneTick(t){
   if(!micOn||!an)return;
   if(T.mute&&t<T.mute)return;
   const r=detect(),thr=.03*Math.pow(.7,set.sens-1)+.002;
-  if(!(r.f&&r.c>.85&&r.rms>thr*.35)){if(++T.quiet>40){T.hist=[];}return;}
+  T.pk=Math.max(r.rms,(T.pk||0)*.999);ringFrame(t,r);
+  if(!(r.f&&r.c>.85&&r.rms>thr*.35&&r.rms>T.pk*.05)){if(++T.quiet>40){T.hist=[];}return;}
   T.quiet=0;
   const midi=69+12*Math.log2(r.f/440);
   let tgt=T.lock;
@@ -795,12 +899,13 @@ function tuneTick(t){
   $('t-sub').textContent=`${letOf(tgt)} · heard ${f.toFixed(1)} Hz · target ${tf.toFixed(1)} Hz`;
   $('needle').style.transform=`rotate(${Math.max(-60,Math.min(60,c*1.2))}deg)`;
   $('t-cents').textContent=(c>0?'+':'')+c+' cents';
-  const st=Math.abs(c)<=5?'ok':c<0?'lo':'hi';
+  const st=Math.abs(c)<=4?'ok':c<0?'lo':'hi';
   $('t-adv').className='advice '+st;$('t-pic').innerHTML=PIC[st];
-  if(st==='ok'){$('t-head').textContent='In tune';$('t-how').textContent='This tine is good. Move on to the next one.';}
-  else if(st==='lo'){$('t-head').textContent=`Too low (flat) by ${-c}`;$('t-how').textContent=(c<-25?'Firm tap':'Light tap')+' on the tip of this tine (the end you pluck), pushing it in toward the bridge. A shorter tine sounds higher.';}
-  else {$('t-head').textContent=`Too high (sharp) by ${c}`;$('t-how').textContent=(c>25?'Firm tap':'Light tap')+' on the back end of this tine (the short end past the bridge), pushing it out toward you. A longer tine sounds lower.';}
+  if(st==='ok'){$('t-head').textContent='Perfect';$('t-how').textContent='Within 4 cents. This tine is spot on. Move on to the next one.';}
+  else if(st==='lo'){$('t-head').textContent=`Too low (flat) by ${-c}`;$('t-how').textContent=(c<-25?'Firm tap':c<-8?'Light tap':'Very light tap')+' on the tip of this tine (the end you pluck), pushing it in toward the bridge. A shorter tine sounds higher.';}
+  else {$('t-head').textContent=`Too high (sharp) by ${c}`;$('t-how').textContent=(c>25?'Firm tap':c>8?'Light tap':'Very light tap')+' on the back end of this tine (the short end past the bridge), pushing it out toward you. A longer tine sounds lower.';}
   if(T.hist.length>=6&&T.res[tgt]!==c){T.res[tgt]=c;store.set('kf_tune',T.res);renderChips();}
+  ringStart(t,r,tgt);
 }
 
 /* ---------- free play ---------- */
