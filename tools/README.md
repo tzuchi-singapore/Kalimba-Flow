@@ -21,3 +21,11 @@ Every song added to the app should pass a "does it sound like the real song" che
 - Fit the whole tune on the 17 tines (C4–E6); lift only the few notes that fall outside, never whole phrases at random.
 - Use the song's real chord progression for bass notes (`chords:` or a separate `bass:` line).
 - Always listen to an app recording at ★3 before publishing.
+
+## Lesson from Canon in D (Dec 2026)
+- A harmony score alone is not enough. Also check the melody line: keep the composer's melody in one register
+  (no octave jumps mid-phrase); only single notes below the lowest tine move up an octave.
+- Popular kalimba versions of classical pieces keep the real melody unchanged and simply play it slower, so fast
+  runs become even notes, with one low chord tone per bass step underneath.
+- `compare_to_video.py` transcribes a reference kalimba video and our Auto-play recording onto the 17 tines and
+  reports how many of the reference notes we play in the same order. Use it on any new song that has a reference.
