@@ -371,12 +371,21 @@ function notesFor(s,lv){
     kept.forEach((n,i)=>{n.d=i+1<kept.length?kept[i+1].t-n.t:Math.max(n.d,p.len-n.t);});
     p.notes=kept;return p;
   }
-  // more keys: add double keys (swipe two neighbouring tines) — on long notes at ★4, almost everywhere at ★5
-  const many=lv===5,minD=(many?.5:.9)/sec,add=[],starts=new Set(p.notes.filter(n=>n.swipe).map(n=>n.t));
-  p.notes.forEach((n,i)=>{
-    if(n.swipe||starts.has(n.t))return;
-    const phraseStart=i===0||n.t-p.notes[i-1].t>=1;
-    if(n.d>=minD||(many&&phraseStart)){const q=partner(n.midi);n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});}
+  // more keys: a double key (swipe two neighbouring tines) now and then, like real kalimba arrangements:
+  // ★4 on the held notes that end a phrase; ★5 also on some phrase openings. Never on quick notes, never crowded.
+  const many=lv===5,add=[],N=p.notes.filter(n=>!n.swipe),gapS=many?2.2:4.5;let lastS=-1e9;
+  const starts=new Set(p.notes.filter(n=>n.swipe).map(n=>n.t));
+  N.forEach((n,i)=>{
+    if(starts.has(n.t))return;
+    const ds=n.d*sec,next=N[i+1],prev=N[i-1];
+    const end=!next||ds>=(many?.7:1.0)||(next.t-(n.t+n.d))*sec>=.3||(many&&next&&next.t-Math.floor(next.t)<.01&&Math.floor(next.t)%4===0&&ds>=.5);   // ★5: also notes that lead into a new bar              // held note / phrase end / last note
+    const open=many&&prev&&(prev.d*sec>=1.0||(n.t-(prev.t+prev.d))*sec>=.3)&&ds>=.45;
+    if(!(end&&ds>=(many?.5:.9))&&!open)return;
+    if((n.t-lastS)*sec<gapS)return;
+    const deg=DEG.indexOf(n.midi%12),k=SCALE.indexOf(n.midi);
+    // harmony that fits: home note (1) pairs with the third above (1+3); others take the third below
+    let q=deg===0&&k+2<SCALE.length?SCALE[k+2]:partner(n.midi);
+    n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});lastS=n.t;
   });
   p.notes=p.notes.concat(add).sort((a,b)=>a.t-b.t||a.lane-b.lane);
   return p;
@@ -686,7 +695,7 @@ function loop(t){
       if(S.pos<0){const b=Math.ceil(-np);$('banner').textContent=b>0&&b<4?b:'';}else $('banner').textContent='';
       if(S.mode==='wait'&&!S.demo){const tg=nextTargets();if(tg.length)np=Math.min(np,tg[0].t);SP.want=new Set(tg.flatMap(n=>set.oct?LANES.map((m,i)=>m%12===n.midi%12?i:-1).filter(i=>i>=0):[n.lane]));}else SP.want=new Set();
       S.pos=np;
-      if(S.demo){for(const n of S.notes){if(!n.state&&n.t<=S.pos){tone(n.midi,.5,n.swipe?.07*n.roll:0);hitFx(n,'','#fff');}}}
+      if(S.demo){for(const n of S.notes){if(!n.state&&n.t<=S.pos){tone(n.midi,.5,n.swipe?.055*n.roll:0);hitFx(n,'','#fff');}}}
       if(S.mode==='flow'&&!S.demo){const win=.32*bps();for(const n of S.notes){if(!n.state&&S.pos-n.t>win){n.state=2;n.missed=true;n.fx=1;S.miss++;hud();}}}
       if(S.notes.every(n=>n.state)&&S.pos>S.len+.5)finish();
     }
