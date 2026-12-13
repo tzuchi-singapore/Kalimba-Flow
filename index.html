@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="sec"><h2>Christmas</h2><div class="grid" id="g-xmas"></div></div>
   <div class="sec"><h2>Everyday favourites</h2><div class="grid" id="g-classic"></div></div>
   <div class="sec"><h2>My songs</h2><div class="grid" id="g-mine"></div></div>
-  <div class="tips"><b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Stars:</b> every song has levels from ★1 to ★5 (pick one at the top of the song). Higher levels add <b>swipes</b>: two notes joined by a bar with an arrow. Brush your thumb across both neighbouring tines in one stroke so they ring back to back.</div>
+  <div class="tips"><b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody, and ★4 and ★5 add <b>double keys</b>: two notes joined by a bar with an arrow. Brush your thumb across both neighbouring tines in one stroke so they ring back to back.</div>
 </section>
 
 <!-- PLAYER -->
@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .ib svg{width:22px;height:22px}
 .ttl{flex:1;overflow:hidden}
 .ttl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ttl small{color:var(--mute);font-size:13px}
+.ttl small{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg{display:flex;background:rgba(255,255,255,.07);border-radius:12px;padding:3px;flex:none}
 .seg button{padding:7px 11px;border-radius:9px;font-weight:800;font-size:13px;color:var(--mute)}
 .seg button.on{background:var(--gold);color:#2a1a05}
@@ -323,6 +323,7 @@ const SONGS=[
  {id:'jw',cat:'xmas',title:'Joy to the World',bpm:100,lv:3,n:"1' 7_. 6__ 5. 4_ | 3 2 1. 5_ | 6. 6_ 7. 7_ | 1'.- 1'_ | 1'_ 7_ 6_ 5_ 5. 4_ | 3_ 1'_ 1'_ 7_ 6_ 5_ 5. 4_ | 3 3 3 3_ 4_ | 5-. 4_ 3_ | 2 2 2 2_ 3_ | 4-. 3_ 2_ | 1_ 1' 6 5. 4_ 3 4 | 3- 2- | 1---"},
  {id:'gx',cat:'love',title:'感谢此生遇见你',sub:'Thank you for meeting me in this life',bpm:70,lv:3,n:"1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''--- | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 5' 3'-- 0_ | 1'_ 1'_ 1'_ 1'_ 2'_ 2'_ 3'_ 3'_ 3'--- | 1'_ 6' 6'_ 1' 7_ 5_ 5_ 2' 1'- 0_ | 2'_ 3'_ 4'_ 3' 4'_ 3'_ 4'_ 2'_ 2'-- 0_ | 5' 4'_ 4'_ 3'_ 3'_ 2'_ 1'_ 2'_ 3'_ 3'-- | 3'_ 4'_ 4'_ 3'_ 4'_ 4'_ 4'_ 5'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5'_ 2''_ 7'_ 1''- 7' 3'_ 5'-- | 5' 7'_ 7'_ 1'' 1''_ 1''_ 2''_ 2''_ 5' | 5'_ 6'_ 7'_ 7'_ 7'_ 1''_ 1'' | 5'_ 6'_ 6'. 1''_ 2''_ 1''. 1''. 7' 1''---"},
  {id:'ws',cat:'love',title:'无数个我们',sub:'Countless versions of us',bpm:76,lv:4,n:"6:0.5 6:1 3:0.75 5:0.25 3:0.25 3:0.5 1:0.5 1:0.25 | 6:0.5 6:0.75 3:0.75 5:0.5 1:0.25 1:0.5 3:0.5 5:0.25 | 5:0.25 3:0.5 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 3:0.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 5:0.5 1:1 1:0.75 2:0.5 2:0.75 | 2':0.25 3':0.5 2':0.25 6:0.5 6:0.5 5':0.25 3':1 3':0.25 | 3':0.75 5':0.75 6':0.25 5':0.5 5':0.5 3':0.75 5':0.25 3':0.75 | 1':0.25 2':0.25 3':0.25 2':0.25 3':0.75 1':1.25 6:0.25 | 1':0.25 6:0.25 1':0.25 6:0.75 2':0.5 2':1.5 3':0.5 5':1.25 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.25 3:0.5 | 3:0.25 2:0.25 3:0.25 2:0.25 3:0.25 2:0.5 2:0.5 | 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 2:0.25 | 1:0.25 2:0.25 1:0.25 2:0.25 1:0.25 3:0.25 1:0.25 1:1.25 | 6:0.25 6:0.5 6:0.25 6:0.25 6:0.25 | 6:0.25 6:0.5 6:0.5 6:0.25 7:0.25 1':0.75 1':0.5 1':0.75 | 6:0.5 6:0.5 6:0.5 6:0.75 3':1.25 3':0.5 2':0.25 1':0.5 5:1 | 5:1 2':0.75 3':0.5 5':0.75 2':1 3':2.25 5':0.75 6':1 7':0.5 1'':0.5 7':0.75 6':1.25 5':0.5 3':1.25 | 3':0.25 1':0.5 1':0.75 5':0.25 6':0.5 3':0.5 3':0.5 5':0.5 5':0.5 5':0.5 | 1':0.75 5':0.25 6':0.25 6':0.5 3':0.75 5':0.25 3':0.25 5':1 2':0.25 | 3':0.25 2':0.25 3':0.25 2':0.25 3':0.5 3':0.5 5':0.25 3':0.25 2':0.25 3':0.5 5':0.25 | 5':0.5 3':0.5 2':0.5 3':0.25 2':0.75 3':0.25 2':0.75 3':0.25 2':0.5 1':0.25 1':0.25 1':0.25 | 1':0.5 1':0.5 5':0.5 6':0.75 3':0.5 3':0.5 5':0.5 5':0.5 2':0.25 3':0.25 | 2':0.25 3':0.25 2':0.75 6:0.5 1':0.5 2':0.5 2':0.5 3':0.5 3':0.25 | 2':0.25 3':0.75 3':0.5 2':0.25 3':0.25 2':0.25 5':0.25 3':0.5 3':0.25 | 3':0.5 2':0.5 2':1.25 3':0.25 2':0.75 6':4.5 3':0.25 4':0.25 2':0.5 3':0.75 5':0.75"},
+ {id:'nz',cat:'love',title:'你在哪一世我都会找到你',sub:'In every lifetime I will find you · chorus',bpm:62,lv:3,n:"5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':1.75 5:0.75 1':1.25 3':0.25 5':0.5 7:0.5 2':1 3':0.25 7:1.25 3:0.5 5:0.25 6:0.25 5:0.5 5:1 3:0.25 5:0.5 6:1.75 3':0.25 1':0.25 1':0.5 2':0.25 3':3.25 5:0.75 1':0.5 2':0.75 5':0.25 3':0.75 1':1.25 5:0.25 1':0.25 2':0.25 3':0.5 6':0.25 1':1 6':0.25 1':0.75 5:0.5 3:0.5 5:0.75 5':0.75 3':1.25 1':0.25 7:0.75 1':0.5 1':3.25 5:0.5 6:0.75 5:0.5 3:0.25 5:1 1':0.75 1':0.5 2':0.5 3':0.25 2':0.5 1':3"},
  {id:'tw',cat:'classic',title:'Twinkle Twinkle Little Star',bpm:100,lv:1,n:"1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1- | 5 5 4 4 | 3 3 2- | 5 5 4 4 | 3 3 2- | 1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1-"},
  {id:'oj',cat:'classic',title:'Ode to Joy',bpm:108,lv:1,n:"3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2_ 2- | 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1_ 1-"},
 ];
@@ -349,16 +350,33 @@ function parse(str){
 /* difficulty: each song has a base star level; harder levels add swipes (two neighbouring tines in one stroke) */
 const SCALE=[...LANES].sort((a,b)=>a-b);
 function partner(m){const k=SCALE.indexOf(m);return k>=2?SCALE[k-2]:SCALE[k+2];}   // a third below (or above): always the physically neighbouring tine
-function levelsOf(s){const b=Math.max(1,Math.min(5,s.lv||2)),L=[b];if(b<5)L.push(b+1);if(b<4)L.push(b+2);return L;}
+const LEVELS=[1,2,3,4,5];
+function levelsOf(){return LEVELS;}
+const LVNAME={1:'Main notes',2:'Simplified',3:'Full melody',4:'+ double keys',5:'+ lots of double keys'};
 function notesFor(s,lv){
-  const p=parse(s.n),extra=lv-Math.max(1,Math.min(5,s.lv||2));
-  if(extra<=0)return p;
-  const many=extra>=2||lv===5,sec=60/(s.bpm||100),minD=(many?.5:.9)/sec,add=[];   // long-ish notes, measured in seconds
-  const starts=new Set(p.notes.filter(n=>n.swipe).map(n=>n.t));
+  const p=parse(s.n),sec=60/(s.bpm||100);
+  if(lv===3)return p;
+  if(lv<3){
+    // fewer keys: skip quick in-between notes and merge quick repeats; the kept note rings until the next kept one
+    const src=p.notes.filter((n,i,a)=>!(n.swipe&&i>0&&a[i-1].t===n.t));
+    const thin=(gapS,repS)=>{const gap=gapS/sec,kept=[];
+      for(const n of src){
+        const last=kept[kept.length-1],since=last?n.t-last.t:1e9,onBeat=Math.abs(n.t-Math.round(n.t))<.01;
+        if(last&&n.midi===last.midi&&since*sec<repS)continue;
+        if(!last||n.d*sec>=.9||(since>=gap&&(lv===2||onBeat||since>=gap*1.6)))kept.push({...n,swipe:false});
+      }return kept;};
+    let kept=lv===1?thin(.75,1.3):thin(.45,.5);
+    if(lv===2&&kept.length>src.length*.88)kept=thin(.45,.85);      // simple songs: still make ★2 lighter than ★3
+    if(lv===1){let k2=thin(.45,.5);if(k2.length>src.length*.88)k2=thin(.45,.85);if(kept.length>k2.length*.85)kept=thin(1.2,1.3);}   // and ★1 lighter than ★2
+    kept.forEach((n,i)=>{n.d=i+1<kept.length?kept[i+1].t-n.t:Math.max(n.d,p.len-n.t);});
+    p.notes=kept;return p;
+  }
+  // more keys: add double keys (swipe two neighbouring tines) — on long notes at ★4, almost everywhere at ★5
+  const many=lv===5,minD=(many?.5:.9)/sec,add=[],starts=new Set(p.notes.filter(n=>n.swipe).map(n=>n.t));
   p.notes.forEach((n,i)=>{
     if(n.swipe||starts.has(n.t))return;
-    const prevGap=i===0||n.t-p.notes[i-1].t>=1;      // phrase starts also get a swipe on the harder level
-    if(n.d>=minD||(many&&prevGap)){const q=partner(n.midi);n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});}
+    const phraseStart=i===0||n.t-p.notes[i-1].t>=1;
+    if(n.d>=minD||(many&&phraseStart)){const q=partner(n.midi);n.swipe=true;add.push({t:n.t,d:n.d,midi:q,lane:LANES.indexOf(q),swipe:true});}
   });
   p.notes=p.notes.concat(add).sort((a,b)=>a.t-b.t||a.lane-b.lane);
   return p;
@@ -381,9 +399,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(s,i,own){
   const c=['#f5c451','#5fd3b0','#ff7aa2','#e2445c'][i%4];
-  const L=levelsOf(s),bs=Math.max(0,...L.map(l=>best[s.id+'@'+l]||0),best[s.id]||0);
-  const b=bs?`<span class="best">${bs}%</span>`:'<span></span>';
-  return `<button class="song" style="--c:${c}" data-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.sub?`<small>${esc(s.sub)}</small>`:''}<span class="meta"><span class="dots" aria-label="${L[0]} to ${L[L.length-1]} stars">${stars(L[0])}${L.length>1?` <em>→${L[L.length-1]}</em>`:''}</span>${b}</span>${own?`<span class="del" data-del="${esc(s.id)}">Delete</span>`:''}</button>`;
+  let top=0,tp=0;for(const l of LEVELS){const v=best[s.id+'@'+l];if(v&&l>=top){top=l;tp=v;}}
+  const b=top?`<span class="best">★${top} ${tp}%</span>`:'<span></span>';
+  return `<button class="song" style="--c:${c}" data-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.sub?`<small>${esc(s.sub)}</small>`:''}<span class="meta"><span class="dots" aria-label="Levels 1 to 5 stars">★1–★5</span>${b}</span>${own?`<span class="del" data-del="${esc(s.id)}">Delete</span>`:''}</button>`;
 }
 function renderHome(){
   $('g-love').innerHTML=SONGS.filter(s=>s.cat==='love').map((s,i)=>card(s,i+2)).join('');
@@ -460,15 +478,15 @@ const S={song:null,notes:[],len:0,pos:-4,playing:false,mode:'wait',demo:false,sc
 let env=0,lastOnset=0,vote=null,stable={m:-1,k:0};
 function openSong(id){
   const s=SONGS.concat(mine).find(x=>x.id===id); if(!s)return;
-  S.song=s;const L=levelsOf(s);S.lv=L.includes(S.lvPick?.[s.id])?S.lvPick[s.id]:L[0];
+  S.song=s;S.lv=LEVELS.includes(S.lvPick?.[s.id])?S.lvPick[s.id]:3;
   loadLevel();show('player');resize();
 }
 function loadLevel(){
   const s=S.song,p=notesFor(s,S.lv);S.notes=p.notes;S.len=p.len;
   const sw=new Set(S.notes.filter(n=>n.swipe).map(n=>n.t)).size;
   $('p-title').textContent=s.title;
-  $('p-sub').textContent=`${S.notes.length} notes${sw?` · ${sw} swipes`:''} · ${s.bpm} bpm`;
-  $('lv').innerHTML=levelsOf(s).map(l=>`<button data-lv="${l}" class="${l===S.lv?'on':''}" aria-label="${l} stars">★${l}</button>`).join('');
+  $('p-sub').textContent=`${LVNAME[S.lv]} · ${S.notes.length} notes`;
+  $('lv').innerHTML=LEVELS.map(l=>`<button data-lv="${l}" class="${l===S.lv?'on':''}" aria-label="${l} stars">★${l}</button>`).join('');
   reset();
 }
 function reset(){
