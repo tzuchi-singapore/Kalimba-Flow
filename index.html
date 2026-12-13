@@ -483,6 +483,8 @@ function openSong(id){
 }
 function loadLevel(){
   const s=S.song,p=notesFor(s,S.lv);S.notes=p.notes;S.len=p.len;
+  {const grp={};S.notes.forEach(n=>{n.roll=0;if(n.swipe)(grp[n.t]=grp[n.t]||[]).push(n);});
+   for(const k in grp)grp[k].sort((a,b)=>a.midi-b.midi).forEach((n,i)=>n.roll=i);}
   const sw=new Set(S.notes.filter(n=>n.swipe).map(n=>n.t)).size;
   $('p-title').textContent=s.title;
   $('p-sub').textContent=`${LVNAME[S.lv]} · ${S.notes.length} notes`;
@@ -615,16 +617,11 @@ function draw(){
   }
   // notes
   const ppb=Math.max(G.hit/4.4,G.lw*1.45);
-  // swipe pairs: a bar joining both tines with an arrow (one thumb stroke)
-  {const grp={};for(const n of S.notes){if(!n.swipe||(n.state&&n.fx<=0))continue;const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;(grp[n.t]=grp[n.t]||[]).push(n);}
-   for(const k in grp){const ns=grp[k];if(ns.length<2)continue;const lo=Math.min(...ns.map(n=>n.lane)),hi=Math.max(...ns.map(n=>n.lane)),y=G.hit-(ns[0].t-S.pos)*ppb;
-     const x0=G.m+lo*G.lw+G.lw*.3,x1=G.m+(hi+1)*G.lw-G.lw*.3,hh=Math.min(G.lw*.5,14);
-     g.globalAlpha=ns[0].state?Math.max(0,ns[0].fx):1;g.fillStyle='rgba(255,255,255,.85)';rr(x0,y-G.lw*.45-hh/2,x1-x0,hh,hh/2);g.fill();
-     g.fillStyle='#14100a';g.beginPath();const cx=(x0+x1)/2,cy=y-G.lw*.45;g.moveTo(cx-6,cy-3.5);g.lineTo(cx+5,cy);g.lineTo(cx-6,cy+3.5);g.fill();g.globalAlpha=1;}}
+  const RO=G.lw*.85;   // how far the second note of a swipe sits above the first (a split second later)
   for(const n of S.notes){
     const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;
     if(n.state&&n.fx<=0)continue;
-    const x=G.m+n.lane*G.lw+G.lw*.08,w=G.lw*.84,y=G.hit-dt*ppb,h=Math.max(16,Math.min(w*.9,n.d*ppb-3),Math.min(n.d*ppb-4,ppb*2));
+    const x=G.m+n.lane*G.lw+G.lw*.08,w=G.lw*.84,base=Math.max(16,Math.min(w*.9,n.d*ppb-3),Math.min(n.d*ppb-4,ppb*2)),y=G.hit-dt*ppb-(n.swipe&&n.roll?RO:0),h=n.swipe?(n.roll?Math.max(16,base-RO*.6):base+RO*.6):base;
     const col=COLORS[octOf(n.midi)];
     g.globalAlpha=n.state?n.fx:(n.missed?.3:1);
     rr(x,y-h,w,h,w/2.2);g.fillStyle=n.missed?'#55625b':col;g.fill();
@@ -635,6 +632,19 @@ function draw(){
     g.globalAlpha=1;
     if(n.state)n.fx-=.06;
   }
+  // swipe pairs: diagonal arrow from the first tine to the second (one quick thumb stroke)
+  {const grp={};for(const n of S.notes){if(!n.swipe||(n.state&&n.fx<=0))continue;const dt=n.t-S.pos;if(dt>5.6||dt<-1.2)continue;(grp[n.t]=grp[n.t]||[]).push(n);}
+   for(const k in grp){const ns=grp[k].sort((a,b)=>a.roll-b.roll);if(ns.length<2)continue;
+     const y=G.hit-(ns[0].t-S.pos)*ppb,w=G.lw*.84;
+     const sg=Math.sign(ns[1].lane-ns[0].lane)||1,cx0=G.m+(ns[0].lane+.5)*G.lw,cx1=G.m+(ns[1].lane+.5)*G.lw;
+     // from just above-beside the first number to just below-beside the second (never over the digits)
+     const ax=cx0+sg*w*.28,ay=y-w*.45-w*.32,bx=cx1-sg*w*.3,by=y-RO-w*.45+w*.3;
+     g.globalAlpha=ns[0].state?Math.max(0,ns[0].fx):1;g.lineCap='round';
+     g.strokeStyle='#14100a';g.lineWidth=7;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+     g.strokeStyle='#fff';g.lineWidth=3.5;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+     const an=Math.atan2(by-ay,bx-ax);g.fillStyle='#fff';g.strokeStyle='#14100a';g.lineWidth=2;
+     g.beginPath();g.moveTo(bx+Math.cos(an)*8,by+Math.sin(an)*8);g.lineTo(bx+Math.cos(an+2.3)*8,by+Math.sin(an+2.3)*8);g.lineTo(bx+Math.cos(an-2.3)*8,by+Math.sin(an-2.3)*8);g.closePath();g.stroke();g.fill();
+     g.globalAlpha=1;}}
   // hit line
   g.fillStyle='rgba(245,196,81,.85)';g.fillRect(G.m,G.hit-1.5,W-2*G.m,3);
   body(G);
@@ -676,7 +686,7 @@ function loop(t){
       if(S.pos<0){const b=Math.ceil(-np);$('banner').textContent=b>0&&b<4?b:'';}else $('banner').textContent='';
       if(S.mode==='wait'&&!S.demo){const tg=nextTargets();if(tg.length)np=Math.min(np,tg[0].t);SP.want=new Set(tg.flatMap(n=>set.oct?LANES.map((m,i)=>m%12===n.midi%12?i:-1).filter(i=>i>=0):[n.lane]));}else SP.want=new Set();
       S.pos=np;
-      if(S.demo){let k=0;for(const n of S.notes){if(!n.state&&n.t<=S.pos){tone(n.midi,.5,n.swipe?.045*k++:0);hitFx(n,'','#fff');}}}
+      if(S.demo){for(const n of S.notes){if(!n.state&&n.t<=S.pos){tone(n.midi,.5,n.swipe?.07*n.roll:0);hitFx(n,'','#fff');}}}
       if(S.mode==='flow'&&!S.demo){const win=.32*bps();for(const n of S.notes){if(!n.state&&S.pos-n.t>win){n.state=2;n.missed=true;n.fx=1;S.miss++;hud();}}}
       if(S.notes.every(n=>n.state)&&S.pos>S.len+.5)finish();
     }
