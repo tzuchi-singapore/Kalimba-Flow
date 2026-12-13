@@ -116,6 +116,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .mic{height:56px;padding:0 20px;border-radius:999px;background:var(--red);font-weight:900;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(226,68,92,.35)}
 .mic.live{background:var(--mint);color:#06281e;box-shadow:0 0 0 6px rgba(95,211,176,.18)}
 .mic svg{width:22px;height:22px}
+.auto{height:44px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px}.auto svg{width:20px;height:20px}.auto.on{background:var(--gold);color:#2a1a05}
 .play{width:56px;height:56px;border-radius:50%;background:var(--gold);color:#2a1a05;display:grid;place-items:center}
 .play svg{width:26px;height:26px}
 </style>
@@ -136,7 +137,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <button class="ib" id="restart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
     <button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mic-t">Turn on mic</span></button>
     <button class="play" id="play" aria-label="Play or pause"><svg id="play-i" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-    <button class="ib" id="demo" aria-label="Listen to the song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="take" aria-label="Hear my playing" title="Hear my playing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
+    <button class="auto" id="demo" aria-label="Auto play the song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4h4l5 4V6L8 10zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Auto play</span></button>
   </div>
 </section>
 
@@ -225,6 +227,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   #player .top{grid-column:1;padding:4px 10px}#player .prog{grid-column:1}#player .hud{grid-column:1;padding:4px 14px 0}
   #stage{grid-column:1;grid-row:4}
   #player .bar{grid-column:2;grid-row:1/5;flex-direction:column;padding:10px 12px;gap:10px;background:rgba(255,255,255,.03)}
+  #player .auto{flex-direction:column;height:auto;width:72px;padding:8px 4px;font-size:12px;gap:2px}
   #player .mic{flex-direction:column;height:auto;width:72px;padding:10px 4px;border-radius:20px;font-size:12px;gap:2px;text-align:center}
   #player .ib{width:40px;height:40px}#player .top .ib{width:40px;height:40px}
   .ttl b{font-size:16px}.hud .big{font-size:18px}
@@ -268,6 +271,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .help code{color:var(--gold);font-weight:700}
 .err{color:var(--rose);font-size:14px;margin-top:8px;min-height:20px}
 .res{text-align:center}
+.take{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.take .btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.take .btn.on{background:var(--mint);color:#06281e}
+.savelink{grid-column:1/-1;color:var(--gold);font-weight:800;font-size:14px;padding:6px;text-decoration:none}
+.nomic{font-size:13px}
+#take{position:relative}#take.has::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--red)}
 .stars{font-size:46px;letter-spacing:6px;color:var(--gold);margin:6px 0}
 .stars i{font-style:normal;color:rgba(255,255,255,.18)}
 .rnum{font-size:48px;font-weight:900;line-height:1}
@@ -278,6 +287,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="opt"><div><span>Mic sensitivity</span><small>Raise it if soft plucks are missed</small></div><input type="range" id="sens" min="1" max="10" value="6"></div>
   <div class="opt"><div><span>Letter names</span><small>Show C D E instead of 1 2 3</small></div><button class="tog" id="t-let" aria-label="Letter names"></button></div>
   <div class="opt"><div><span>Forgive octave</span><small>Accept the same note on a higher or lower tine</small></div><button class="tog" id="t-oct" aria-label="Forgive octave"></button></div>
+  <div class="opt"><div><span>Hear my take after a song</span><small>Plays your recording as soon as you finish (mic on)</small></div><button class="tog" id="t-take" aria-label="Hear my take after a song"></button></div>
   <div class="opt"><div><span>Click on taps</span><small>Play a kalimba sound when you tap the screen</small></div><button class="tog on" id="t-snd" aria-label="Tap sound"></button></div>
   <div class="row"><button class="btn pri" data-close>Done</button></div>
 </div></div>
@@ -303,6 +313,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="stars" id="r-stars"></div>
   <div class="rnum" id="r-acc">0%</div>
   <p id="r-sub"></p>
+  <div class="take" id="r-take">
+    <button class="btn" id="r-mine"><span>▶</span> Hear my playing</button>
+    <button class="btn" id="r-ref"><span>▶</span> Hear the song</button>
+    <a class="savelink" id="r-save" download="My kalimba take.m4a">Save recording</a>
+  </div>
+  <p class="nomic" id="r-nomic">Turn on the mic before you play and the app records you, so you can hear it back here.</p>
   <div class="row"><button class="btn" id="r-back">Songs</button><button class="btn pri" id="r-again">Play again</button></div>
 </div></div>
 
@@ -444,7 +460,7 @@ const dotted=m=>{const n=numOf(m),o=octOf(m)-4;return n+(o===1?'̇':o===2?'̈':'
 /* ---------- storage ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let mine=store.get('kf_songs',[]), best=store.get('kf_best',{});
-const set=Object.assign({spd:100,sens:6,letters:false,oct:false,snd:true},store.get('kf_set',{}));
+const set=Object.assign({spd:100,sens:6,letters:false,oct:false,snd:true,autoTake:true},store.get('kf_set',{}));
 const saveSet=()=>store.set('kf_set',set);
 
 /* ---------- home ---------- */
@@ -554,6 +570,7 @@ function openSong(id){
   loadLevel();show('player');resize();
 }
 function loadLevel(){
+  recStop(true);if(recURL){URL.revokeObjectURL(recURL);recURL=null;}if(typeof takeUI==='function')takeUI();
   const s=S.song,p=notesFor(s,S.lv);S.notes=p.notes;S.len=p.len;
   {const grp={};S.notes.forEach(n=>{n.roll=0;if(n.swipe)(grp[n.t]=grp[n.t]||[]).push(n);});
    for(const k in grp){const g=grp[k];if(g.length===2&&Math.abs(g[0].lane-g[1].lane)!==1)g.forEach(n=>n.swipe=false);}
@@ -565,13 +582,14 @@ function loadLevel(){
   reset();
 }
 function reset(){
+  S.takeDone=false;
   S.notes.forEach(n=>{n.state=0;n.fx=0});
   Object.assign(S,{pos:-4,playing:false,score:0,hits:0,perfect:0,good:0,miss:0,wrong:0,done:false,fx:[],lastAccepted:-1});
   if(S.mode==='wait'&&S.notes.length){S.playing=true;}
   playUI();hud();$('banner').textContent='';
 }
 const bps=()=>S.song.bpm/60*(set.spd/100);
-function playUI(){$('play-i').innerHTML=S.playing?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';}
+function playUI(){$('demo').classList.toggle('on',!!S.demo);$('demo').querySelector('span').textContent=S.demo?'Stop':'Auto play';$('play-i').innerHTML=S.playing?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';}
 function hud(){
   $('score').textContent=S.score;
   const tot=S.mode==='wait'?S.hits+S.wrong:S.perfect+S.good+S.miss;
@@ -759,6 +777,7 @@ function loop(t){
   const dt=Math.min(.05,(t-last)/1000);last=t;
   if($('player').classList.contains('on')&&S.song){
     listen(t);
+    if(S.playing&&!S.done&&!S.demo&&micOn&&!rec&&!S.takeDone)recStart();
     if(S.playing&&!S.done){
       let np=S.pos+dt*bps();
       if(S.pos<0){const b=Math.ceil(-np);$('banner').textContent=b>0&&b<4?b:'';}else $('banner').textContent='';
@@ -776,9 +795,33 @@ function loop(t){
 }
 requestAnimationFrame(loop);
 
+/* ---------- record my playing (mic) so it can be heard back after the song ---------- */
+let rec=null,recChunks=[],recURL=null,recType='';const au=new Audio();au.preload='auto';
+function recStart(){
+  if(!micOn||!stream||!window.MediaRecorder||S.demo||rec)return;
+  recType=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  try{rec=new MediaRecorder(stream,recType?{mimeType:recType}:{});}catch(e){rec=null;return;}
+  const me=rec,chunks=[];
+  me.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  me.onstop=()=>{if(me._discard||!chunks.length)return;if(recURL)URL.revokeObjectURL(recURL);
+    const type=me.mimeType||recType||'audio/mp4';recURL=URL.createObjectURL(new Blob(chunks,{type}));
+    if(me._autoplay&&set.autoTake)setTimeout(()=>playMine($('r-mine')),300);
+    $('r-save').href=recURL;$('r-save').download='My kalimba take - '+(S.song?S.song.title:'song')+(type.includes('webm')?'.webm':'.m4a');takeUI();};
+  me.start();
+}
+function recStop(discard,autoplay){if(rec&&rec.state!=='inactive'){rec._discard=!!discard;rec._autoplay=!!autoplay;rec.stop();}if(!discard&&rec)S.takeDone=true;rec=null;}
+function takeUI(){const has=!!recURL;$('take').classList.toggle('has',has);$('r-take').style.display=has?'grid':'none';$('r-nomic').style.display=has?'none':'block';}
+function playMine(btn){
+  const mark=on=>{if(!btn)return;btn.classList.toggle('on',on);const sp=btn.querySelector('span');if(sp)sp.textContent=on?'■':'▶';};
+  if(!recURL)return;if(!au.paused){au.pause();mark(false);return;}
+  S.demo=false;S.playing=false;playUI();
+  if(au.src!==recURL)au.src=recURL;au.currentTime=0;au.play().catch(()=>mark(false));mark(true);
+  au.onended=()=>mark(false);
+}
 function finish(){
   S.done=true;S.playing=false;playUI();
   if(S.demo){S.demo=false;reset();return;}
+  recStop(false,true);
   const a=Math.round(accuracy()*100),st=a>=90?3:a>=70?2:a>=40?1:0;
   const bk=S.song.id+'@'+S.lv;if(!best[bk]||a>best[bk]){best[bk]=a;store.set('kf_best',best);}
   $('r-title').textContent=st===3?'Beautiful!':st===2?'Well played!':'Keep practising!';
@@ -789,25 +832,30 @@ function finish(){
 }
 
 /* ---------- controls ---------- */
-$('back').onclick=()=>{S.playing=false;S.demo=false;show('home');};
+$('back').onclick=()=>{S.playing=false;S.demo=false;recStop(true);au.pause();show('home');};
 $('play').onclick=()=>{ctx();if(S.done)reset();S.demo=false;S.playing=!S.playing;playUI();};
-$('restart').onclick=()=>{S.demo=false;reset();};
-$('demo').onclick=()=>{ctx();reset();S.demo=true;S.playing=true;playUI();};
+$('restart').onclick=()=>{S.demo=false;recStop(true);au.pause();reset();};
+$('demo').onclick=()=>{ctx();if(S.demo){S.demo=false;reset();return;}recStop(true);au.pause();reset();S.demo=true;S.playing=true;playUI();};
 $('mic').onclick=toggleMic;
 $('m-wait').onclick=()=>{S.mode='wait';$('m-wait').classList.add('on');$('m-flow').classList.remove('on');reset();};
 $('m-flow').onclick=()=>{S.mode='flow';$('m-flow').classList.add('on');$('m-wait').classList.remove('on');reset();};
 $('opt').onclick=()=>openSheet('s-opt');
 S.lvPick=store.get('kf_lv',{});
 $('lv').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;S.lv=+b.dataset.lv;S.lvPick[S.song.id]=S.lv;store.set('kf_lv',S.lvPick);S.demo=false;loadLevel();});
-$('r-again').onclick=()=>{$('s-res').classList.remove('on');reset();};
+$('r-again').onclick=()=>{au.pause();$('s-res').classList.remove('on');reset();};
+$('take').onclick=()=>{if(rec){recStop(false);setTimeout(()=>playMine(),350);}else playMine();};
+$('r-mine').onclick=e=>{$('r-ref').classList.remove('on');playMine(e.currentTarget);};
+$('r-ref').onclick=()=>{au.pause();$('r-mine').classList.remove('on');$('s-res').classList.remove('on');ctx();reset();S.demo=true;S.playing=true;playUI();};
+takeUI();
 $('r-back').onclick=()=>{$('s-res').classList.remove('on');$('back').onclick();};
-const syncOpt=()=>{$('spd').value=set.spd;$('spd-t').textContent=set.spd+'%';$('sens').value=set.sens;$('t-let').classList.toggle('on',set.letters);$('t-oct').classList.toggle('on',set.oct);$('t-snd').classList.toggle('on',set.snd);};
+const syncOpt=()=>{$('spd').value=set.spd;$('spd-t').textContent=set.spd+'%';$('sens').value=set.sens;$('t-let').classList.toggle('on',set.letters);$('t-oct').classList.toggle('on',set.oct);$('t-snd').classList.toggle('on',set.snd);$('t-take').classList.toggle('on',set.autoTake);};
 syncOpt();
 $('spd').oninput=e=>{set.spd=+e.target.value;saveSet();syncOpt();};
 $('sens').oninput=e=>{set.sens=+e.target.value;saveSet();};
 $('t-let').onclick=()=>{set.letters=!set.letters;saveSet();syncOpt();};
 $('t-oct').onclick=()=>{set.oct=!set.oct;saveSet();syncOpt();};
 $('t-snd').onclick=()=>{set.snd=!set.snd;saveSet();syncOpt();};
+$('t-take').onclick=()=>{set.autoTake=!set.autoTake;saveSet();syncOpt();};
 // touch: tap a tine, or slide across neighbouring tines for a swipe (each tine you cross plays and counts)
 const TP=new Map();
 function tineAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,G=geo();if(y<G.kY-20)return -1;const i=Math.floor((x-G.m)/G.lw);return i>=0&&i<17?i:-1;}
