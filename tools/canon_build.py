@@ -3,6 +3,7 @@
 # slow enough that the famous fast runs become even, playable notes.  1 beat = a 16th of the score.
 import json
 B=json.load(open('/tmp/canon_bars.json'))
+KEYS={60,62,64,65,67,69,71,72,74,76,77,79,81,83,84,86,88}
 Q=4                                  # one score quarter = 4 app beats
 GROUND=[1,5,6,3,4,1,4,5]             # C G A E F C F G (kalimba numbers, low octave)
 NUM={1:60,2:62,3:64,4:65,5:67,6:69,7:71}
@@ -40,6 +41,21 @@ def build(level):
       if cur and min(cur)-x<3:continue          # stay clearly under the melody, never on its tine
       acc.append((a,Q-off,x))
     tt+=Q;k+=1
+  # harmony on the melody itself (like the 2nd violin): ★4 on every beat, ★5 on every half-beat.
+  # A chord tone of the bass step, a 3rd-6th under the melody; if the melody is too low, a 3rd-6th above it.
+  PCS={1:{0,4,7},5:{7,11,2},6:{9,0,4},3:{4,7,11},4:{5,9,0}}
+  if level>=4:
+    grid=Q if level==4 else Q/2
+    taken={(round(a,3),x) for a,q,x in acc}
+    for a,q,x in list(m):
+      if a<8*Q or abs(a/grid-round(a/grid))>1e-6:continue     # after the intro, on the grid only
+      pc=PCS[GROUND[int(a//Q)%8]]
+      under=[y for y in range(x-9,x-2) if x-y!=6 and y>=60 and y%12 in pc and y in KEYS]
+      over=[y for y in range(x+3,x+10) if y-x!=6 and y<=88 and y%12 in pc and y in KEYS]
+      h=(max(under) if under else (min(over) if over and level>=5 else None))
+      if h is None or (round(a,3),h) in taken:continue
+      if any(abs(h-y)<2 for b,qq,y in acc if abs(b-a)<1e-3):continue
+      acc.append((a,min(q,Q),h));taken.add((round(a,3),h))
   # ending: home chord C with the melody on high C
   m.append((t2,8.0,72));acc+= [(t2,8.0,60),(t2+0.5,7.5,64),(t2+1,7,67)]
   return sorted(m),sorted(acc),t2+8
