@@ -28,8 +28,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .view.on{display:flex}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-ic{width:92px;height:auto;border-radius:22%;box-shadow:0 8px 24px rgba(0,0,0,.45);flex:none}
+.gest{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;padding:8px 14px;border-radius:14px;background:rgba(10,20,40,.88);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:13px;line-height:1.35;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s}
+.gest.on{opacity:1}
 </style>
-<script>const BUILD='202612140857';
+<script>const BUILD='202612140901';
 (function(){try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD&&!sessionStorage.getItem('kfUpd'+m[1])){sessionStorage.setItem('kfUpd'+m[1],1);location.replace(location.pathname+'?v='+m[1]);}}).catch(()=>{});}catch(e){}})();</script>
 </head>
@@ -85,7 +87,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="sec"><h2>Christmas</h2><div class="grid" id="g-xmas"></div></div>
   <div class="sec"><h2>Everyday favourites</h2><div class="grid" id="g-classic"></div></div>
   <div class="sec"><h2>My songs</h2><div class="grid" id="g-mine"></div></div>
-  <div class="tips"><b>Double keys on screen:</b> tap = one tine; for two side-by-side keys, put your thumb on one and swipe down. <b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody. ★4 adds a <b>bass note</b> under the melody (two notes joined by a dotted line: play both thumbs together), and ★5 adds gentle chord ripples and the odd <b>swipe</b> (an arrow between neighbouring tines: one quick diagonal stroke).<br><small>Canon in D notes from the Mutopia Project edition of Pachelbel's Canon per 3 Violini e Basso (typeset by Michael Fischer v. Mollard), CC BY 4.0, transposed to C for kalimba.</small></div>
+  <div class="tips"><b>Playing on screen (no kalimba nearby):</b><br>
+  👆 <b>Tap</b> a tine = one note.<br>
+  👇 <b>Double key</b> (two side-by-side notes at the same time): put your thumb on one of the two tines and <b>slide down</b>. Both ring together.<br>
+  👉 <b>Swipe</b> (an arrow between two tines): <b>slide left or right</b> across them. They ring one just after the other.<br>
+  <b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody. ★4 adds a <b>bass note</b> under the melody (two notes joined by a dotted line: play both thumbs together), and ★5 adds gentle chord ripples and the odd <b>swipe</b> (an arrow between neighbouring tines: one quick diagonal stroke).<br><small>Canon in D notes from the Mutopia Project edition of Pachelbel's Canon per 3 Violini e Basso (typeset by Michael Fischer v. Mollard), CC BY 4.0, transposed to C for kalimba.</small></div>
 </section>
 
 <!-- PLAYER -->
@@ -131,7 +137,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div><span class="big" id="score">0</span> <span id="acc">—</span></div>
     <div class="pitch"><span class="meter"><i id="lvl"></i></span><span class="n" id="heard">–</span></div>
   </div>
-  <div id="stage"><canvas id="cv"></canvas><div class="banner" id="banner"></div></div>
+  <div id="stage"><canvas id="cv"></canvas><div class="banner" id="banner"></div><div class="gest" id="gest"></div></div>
   <div class="bar">
     <button class="ib" id="restart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
     <button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mic-t">Turn on mic</span></button>
@@ -209,7 +215,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <section id="free" class="view">
   <div class="top">
     <button class="ib" data-home aria-label="Back to songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="ttl"><b>Free play</b><small>Tap or slide across the tines</small></div>
+    <div class="ttl"><b>Free play</b><small>Tap = one tine · slide down = two together · slide sideways = swipe</small></div>
     <div class="seg" role="group" aria-label="Labels"><button id="f-num" class="on">1 2 3</button><button id="f-let">C D E</button></div>
   </div>
   <canvas id="cv2"></canvas>
@@ -590,6 +596,11 @@ function loadLevel(){
   const sw=new Set(S.notes.filter(n=>n.swipe).map(n=>n.t)).size;
   $('p-title').textContent=s.title;
   $('p-sub').textContent=`${LVNAME[S.lv]} · ${S.notes.length} notes`;
+  {const dbl=S.notes.some(a=>S.notes.some(b=>b!==a&&Math.abs(b.t-a.t)<1e-6&&Math.abs(b.lane-a.lane)===1));
+   let seen=0;try{seen=+localStorage.getItem('kfGest')||0;}catch(_){}
+   if((dbl||sw)&&seen<4){try{localStorage.setItem('kfGest',seen+1);}catch(_){}
+     const el=$('gest');el.innerHTML='On screen: <b>tap</b> = one tine · <b>slide down</b> = double key (both together) · <b>slide sideways</b> = swipe';
+     el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),6000);}}
   $('lv').innerHTML=LEVELS.map(l=>`<button data-lv="${l}" class="${l===S.lv?'on':''}" aria-label="${l} stars">★${l}</button>`).join('');
   reset();
 }
