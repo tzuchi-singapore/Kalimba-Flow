@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-ic{width:92px;height:auto;border-radius:22%;box-shadow:0 8px 24px rgba(0,0,0,.45);flex:none}
 </style>
-<script>const BUILD='202612140823';
+<script>const BUILD='202612140838';
 (function(){try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD&&!sessionStorage.getItem('kfUpd'+m[1])){sessionStorage.setItem('kfUpd'+m[1],1);location.replace(location.pathname+'?v='+m[1]);}}).catch(()=>{});}catch(e){}})();</script>
 </head>
@@ -402,7 +402,7 @@ function notesFor(s,lv){
   }
   return arrange(p,s,lv);
 }
-window.__kf={get SONGS(){return SONGS},parse,levelsOf,notesFor,audio:()=>({ac:ctx(),master}),tone:(m,v,d)=>tone(m,v,d)};
+window.__kf={get SONGS(){return SONGS},get S(){return S},parse,levelsOf,notesFor,audio:()=>({ac:ctx(),master}),tone:(m,v,d)=>tone(m,v,d)};
 
 /* ---------- arranging: chords + left-thumb bass, the way kalimba covers are played ----------
    ★4: melody + the chord's bass note under it at the start of each bar (two thumbs together)
@@ -626,7 +626,8 @@ function onNote(midi,src){
   if(S.mode==='wait'){
     const tg=nextTargets();if(!tg.length)return;
     if(tg[0].t-S.pos>1.6&&src!=='tap')return; // too early, ignore stray noise
-    const n=tg.find(x=>match(x.midi,midi));
+    let n=tg.find(x=>match(x.midi,midi));
+    if(!n&&src==='tap'){const p0=tg[0].t;n=S.notes.find(x=>!x.state&&x.t-p0<.75&&match(x.midi,midi))||null;}   // thumb on a swipe pair: its second tine comes a moment later
     if(n){S.hits++;S.score+=100;S.lastAccepted=n.midi;const rest=tg.filter(x=>x!==n);hitFx(n,n.swipe?(rest.length?'':'Swipe!'):'Nice!','#5fd3b0');SP.chordT=rest.length?performance.now():0;if(!S.playing&&S.pos>-4){S.playing=true;playUI();}}
     else if(src!=='stable'&&Math.abs(tg[0].t-S.pos)<.3){S.wrong++;S.fx.push({x:LANES.indexOf(midi),label:'✕',col:'#ff7aa2',life:1});}
   }else{
@@ -889,12 +890,28 @@ $('t-take').onclick=()=>{set.autoTake=!set.autoTake;saveSet();syncOpt();};
 // touch: tap a tine, or slide across neighbouring tines for a swipe (each tine you cross plays and counts)
 const TP=new Map();
 function tineAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,G=geo();if(y<G.kY-20)return -1;const i=Math.floor((x-G.m)/G.lw);return i>=0&&i<17?i:-1;}
+// where in the tine the touch landed (0 = left edge, 1 = right edge)
+function tineFrac(e){const r=cv.getBoundingClientRect(),G=geo(),f=(e.clientX-r.left-G.m)/G.lw;return f-Math.floor(f);}
+// lanes the song wants right now (the next chord in Wait mode, notes at the play line in Flow mode)
+function wantedLanes(){
+  if(!S.song||S.done)return [];
+  if(S.mode==='wait'){const p=S.notes.find(n=>!n.state);if(!p)return [];return S.notes.filter(n=>!n.state&&n.t-p.t<.75).map(n=>LANES.indexOf(n.midi));}
+  const win=.32*bps();return S.notes.filter(n=>!n.state&&Math.abs(n.t-S.pos)<win).map(n=>LANES.indexOf(n.midi));
+}
+// a thumb pressing two side-by-side tines: if the song wants both and the touch is toward their shared edge, play both
+function thumbPair(i,e){
+  const w=wantedLanes();if(!w.includes(i))return -1;const f=tineFrac(e);
+  const wide=(e.width||0)>geo().lw*.9;            // a big flat thumb covers both tines anywhere
+  if(w.includes(i+1)&&(f>.45||wide))return i+1;
+  if(w.includes(i-1)&&(f<.55||wide))return i-1;
+  return -1;
+}
 function tapTine(i){
   if(i<0)return;if(set.snd)tone(LANES[i],.45);
   if(!S.playing&&!S.done&&S.mode==='wait'&&S.pos<0){S.pos=-.001;S.playing=true;playUI();}
   onNote(LANES[i],'tap');
 }
-cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,i);tapTine(i);});
+cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,i);const j=thumbPair(i,e);tapTine(i);if(j>=0)tapTine(j);});
 cv.addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;const i=tineAt(e);if(i>=0&&i!==TP.get(e.pointerId)){TP.set(e.pointerId,i);tapTine(i);}});
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>TP.delete(e.pointerId)));
 /* ---------- views ---------- */
@@ -1000,7 +1017,9 @@ function drawFree(){
 }
 function laneAt(e){const r=cv2.getBoundingClientRect(),G=freeGeo(),i=Math.floor((e.clientX-r.left-G.m)/G.lw);return i>=0&&i<17?i:-1;}
 function pluck(i){if(i<0)return;tone(LANES[i],.5);FP.pulse[i]=1;}
-cv2.addEventListener('pointerdown',e=>{ctx();cv2.setPointerCapture(e.pointerId);const i=laneAt(e);FP.ptr.set(e.pointerId,i);pluck(i);});
+cv2.addEventListener('pointerdown',e=>{ctx();cv2.setPointerCapture(e.pointerId);const i=laneAt(e);FP.ptr.set(e.pointerId,i);pluck(i);
+  const r=cv2.getBoundingClientRect(),G=freeGeo(),f=(e.clientX-r.left-G.m)/G.lw%1,wide=(e.width||0)>G.lw*.9;
+  if(i>=0){if((f>.8||wide&&f>=.5)&&i<16)pluck(i+1);else if((f<.2||wide&&f<.5)&&i>0)pluck(i-1);}});
 cv2.addEventListener('pointermove',e=>{if(!FP.ptr.has(e.pointerId))return;const i=laneAt(e);if(i!==FP.ptr.get(e.pointerId)){FP.ptr.set(e.pointerId,i);pluck(i);}});
 ['pointerup','pointercancel'].forEach(ev=>cv2.addEventListener(ev,e=>FP.ptr.delete(e.pointerId)));
 const syncLab=()=>{$('f-num').classList.toggle('on',!set.letters);$('f-let').classList.toggle('on',set.letters);};syncLab();
