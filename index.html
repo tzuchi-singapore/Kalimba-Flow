@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-ic{width:92px;height:auto;border-radius:22%;box-shadow:0 8px 24px rgba(0,0,0,.45);flex:none}
 </style>
-<script>const BUILD='202612140838';
+<script>const BUILD='202612140843';
 (function(){try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD&&!sessionStorage.getItem('kfUpd'+m[1])){sessionStorage.setItem('kfUpd'+m[1],1);location.replace(location.pathname+'?v='+m[1]);}}).catch(()=>{});}catch(e){}})();</script>
 </head>
@@ -85,7 +85,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="sec"><h2>Christmas</h2><div class="grid" id="g-xmas"></div></div>
   <div class="sec"><h2>Everyday favourites</h2><div class="grid" id="g-classic"></div></div>
   <div class="sec"><h2>My songs</h2><div class="grid" id="g-mine"></div></div>
-  <div class="tips"><b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody. ★4 adds a <b>bass note</b> under the melody (two notes joined by a dotted line: play both thumbs together), and ★5 adds gentle chord ripples and the odd <b>swipe</b> (an arrow between neighbouring tines: one quick diagonal stroke).<br><small>Canon in D notes from the Mutopia Project edition of Pachelbel's Canon per 3 Violini e Basso (typeset by Michael Fischer v. Mollard), CC BY 4.0, transposed to C for kalimba.</small></div>
+  <div class="tips"><b>Double keys on screen:</b> tap = one tine; for two side-by-side keys, put your thumb on one and swipe down. <b>How it works:</b> open a song, tap the mic and allow access, then pluck the tine shown. In <b>Wait</b> mode the scroll stops until it hears the right note. In <b>Flow</b> mode it keeps the beat and scores your timing. No kalimba nearby? Tap the tines on screen.<br><b>Levels:</b> every song has ★1 to ★5, picked at the top of the song. ★1 plays only the main notes, ★2 is simplified, ★3 is the full melody. ★4 adds a <b>bass note</b> under the melody (two notes joined by a dotted line: play both thumbs together), and ★5 adds gentle chord ripples and the odd <b>swipe</b> (an arrow between neighbouring tines: one quick diagonal stroke).<br><small>Canon in D notes from the Mutopia Project edition of Pachelbel's Canon per 3 Violini e Basso (typeset by Michael Fischer v. Mollard), CC BY 4.0, transposed to C for kalimba.</small></div>
 </section>
 
 <!-- PLAYER -->
@@ -898,21 +898,22 @@ function wantedLanes(){
   if(S.mode==='wait'){const p=S.notes.find(n=>!n.state);if(!p)return [];return S.notes.filter(n=>!n.state&&n.t-p.t<.75).map(n=>LANES.indexOf(n.midi));}
   const win=.32*bps();return S.notes.filter(n=>!n.state&&Math.abs(n.t-S.pos)<win).map(n=>LANES.indexOf(n.midi));
 }
-// a thumb pressing two side-by-side tines: if the song wants both and the touch is toward their shared edge, play both
+// swipe down on a tine for a double key: adds the side-by-side tine the song wants (the side your finger is on if both)
 function thumbPair(i,e){
-  const w=wantedLanes();if(!w.includes(i))return -1;const f=tineFrac(e);
-  const wide=(e.width||0)>geo().lw*.9;            // a big flat thumb covers both tines anywhere
-  if(w.includes(i+1)&&(f>.45||wide))return i+1;
-  if(w.includes(i-1)&&(f<.55||wide))return i-1;
-  return -1;
+  const w=wantedLanes(),f=tineFrac(e);
+  const a=w.includes(i+1),b=w.includes(i-1);
+  if(a&&b)return f>=.5?i+1:i-1;
+  return a?i+1:b?i-1:-1;
 }
 function tapTine(i){
   if(i<0)return;if(set.snd)tone(LANES[i],.45);
   if(!S.playing&&!S.done&&S.mode==='wait'&&S.pos<0){S.pos=-.001;S.playing=true;playUI();}
   onNote(LANES[i],'tap');
 }
-cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,i);const j=thumbPair(i,e);tapTine(i);if(j>=0)tapTine(j);});
-cv.addEventListener('pointermove',e=>{if(!TP.has(e.pointerId))return;const i=tineAt(e);if(i>=0&&i!==TP.get(e.pointerId)){TP.set(e.pointerId,i);tapTine(i);}});
+cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,{i,y:e.clientY,dbl:false});tapTine(i);});
+cv.addEventListener('pointermove',e=>{const st=TP.get(e.pointerId);if(!st)return;const i=tineAt(e);
+  if(i>=0&&i!==st.i){st.i=i;tapTine(i);return;}                 // slide sideways: each tine you cross
+  if(!st.dbl&&e.clientY-st.y>geo().lw*.8){st.dbl=true;const j=thumbPair(st.i,e);if(j>=0)tapTine(j);}});   // swipe down: double key
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>TP.delete(e.pointerId)));
 /* ---------- views ---------- */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('inplay',id==='player'||id==='free');if(id==='free')sizeFree();if(id==='home')renderHome();}
@@ -1018,9 +1019,10 @@ function drawFree(){
 function laneAt(e){const r=cv2.getBoundingClientRect(),G=freeGeo(),i=Math.floor((e.clientX-r.left-G.m)/G.lw);return i>=0&&i<17?i:-1;}
 function pluck(i){if(i<0)return;tone(LANES[i],.5);FP.pulse[i]=1;}
 cv2.addEventListener('pointerdown',e=>{ctx();cv2.setPointerCapture(e.pointerId);const i=laneAt(e);FP.ptr.set(e.pointerId,i);pluck(i);
-  const r=cv2.getBoundingClientRect(),G=freeGeo(),f=(e.clientX-r.left-G.m)/G.lw%1,wide=(e.width||0)>G.lw*.9;
-  if(i>=0){if((f>.8||wide&&f>=.5)&&i<16)pluck(i+1);else if((f<.2||wide&&f<.5)&&i>0)pluck(i-1);}});
-cv2.addEventListener('pointermove',e=>{if(!FP.ptr.has(e.pointerId))return;const i=laneAt(e);if(i!==FP.ptr.get(e.pointerId)){FP.ptr.set(e.pointerId,i);pluck(i);}});
+  FP.dn=FP.dn||new Map();FP.dn.set(e.pointerId,{y:e.clientY,dbl:false});});
+cv2.addEventListener('pointermove',e=>{if(!FP.ptr.has(e.pointerId))return;const i=laneAt(e);
+  const d=FP.dn&&FP.dn.get(e.pointerId),G=freeGeo();
+  if(d&&!d.dbl&&i===FP.ptr.get(e.pointerId)&&i>=0&&e.clientY-d.y>G.lw*.8){d.dbl=true;const r=cv2.getBoundingClientRect(),f=(e.clientX-r.left-G.m)/G.lw%1;pluck(f>=.5?Math.min(16,i+1):Math.max(0,i-1));return;}if(i!==FP.ptr.get(e.pointerId)){FP.ptr.set(e.pointerId,i);pluck(i);}});
 ['pointerup','pointercancel'].forEach(ev=>cv2.addEventListener(ev,e=>FP.ptr.delete(e.pointerId)));
 const syncLab=()=>{$('f-num').classList.toggle('on',!set.letters);$('f-let').classList.toggle('on',set.letters);};syncLab();
 $('f-num').onclick=()=>{set.letters=false;saveSet();syncOpt();syncLab();};
