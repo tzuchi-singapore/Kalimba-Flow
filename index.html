@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hero-ic{width:92px;height:auto;border-radius:22%;box-shadow:0 8px 24px rgba(0,0,0,.45);flex:none}
 </style>
-<script>const BUILD='202612140843';
+<script>const BUILD='202612140857';
 (function(){try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD&&!sessionStorage.getItem('kfUpd'+m[1])){sessionStorage.setItem('kfUpd'+m[1],1);location.replace(location.pathname+'?v='+m[1]);}}).catch(()=>{});}catch(e){}})();</script>
 </head>
@@ -527,7 +527,7 @@ function ctx(){
   }
   if(ac.state==='suspended')ac.resume(); return ac;
 }
-function tone(midi,vol=.5,delay=0){
+function tone(midi,vol=.5,delay=0){if(window.__tl)window.__tl.push([midi,performance.now()]);
   const a=ctx(),t=a.currentTime+delay,f=440*2**((midi-69)/12);
   const t60=60/(9+Math.max(0,midi-60)*.55);          // low tines ring ~7 s, top tines ~2.5 s
   const lane=LANES.indexOf(midi),bus=a.createGain();bus.gain.value=1;
@@ -905,15 +905,19 @@ function thumbPair(i,e){
   if(a&&b)return f>=.5?i+1:i-1;
   return a?i+1:b?i-1:-1;
 }
-function tapTine(i){
-  if(i<0)return;if(set.snd)tone(LANES[i],.45);
+function tapTine(i,silent){
+  if(i<0)return;if(set.snd&&!silent)tone(LANES[i],.45);
   if(!S.playing&&!S.done&&S.mode==='wait'&&S.pos<0){S.pos=-.001;S.playing=true;playUI();}
   onNote(LANES[i],'tap');
 }
-cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}TP.set(e.pointerId,{i,y:e.clientY,dbl:false});tapTine(i);});
+// the first tine's sound waits a moment (70 ms): if the thumb starts sliding down, both tines ring out together
+const HOLD=70,snd=i=>{if(set.snd)tone(LANES[i],.45);};
+cv.addEventListener('pointerdown',e=>{const i=tineAt(e);if(i<0)return;ctx();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  const st={i,y:e.clientY,dbl:false,pend:0};st.pend=setTimeout(()=>{st.pend=0;snd(i);},HOLD);TP.set(e.pointerId,st);tapTine(i,true);});
 cv.addEventListener('pointermove',e=>{const st=TP.get(e.pointerId);if(!st)return;const i=tineAt(e);
-  if(i>=0&&i!==st.i){st.i=i;tapTine(i);return;}                 // slide sideways: each tine you cross
-  if(!st.dbl&&e.clientY-st.y>geo().lw*.8){st.dbl=true;const j=thumbPair(st.i,e);if(j>=0)tapTine(j);}});   // swipe down: double key
+  if(i>=0&&i!==st.i){if(st.pend){clearTimeout(st.pend);st.pend=0;snd(st.i);tapTine(i,true);setTimeout(()=>snd(i),60);}else tapTine(i);st.i=i;return;}   // slide left/right: one tine just after the other
+  if(!st.dbl&&e.clientY-st.y>(st.pend?8:geo().lw*.8)){st.dbl=true;const j=thumbPair(st.i,e);            // slide down: both tines at once
+    if(j>=0){if(st.pend){clearTimeout(st.pend);st.pend=0;}snd(st.i);snd(j);tapTine(j,true);}}});
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>TP.delete(e.pointerId)));
 /* ---------- views ---------- */
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('inplay',id==='player'||id==='free');if(id==='free')sizeFree();if(id==='home')renderHome();}
@@ -1018,11 +1022,13 @@ function drawFree(){
 }
 function laneAt(e){const r=cv2.getBoundingClientRect(),G=freeGeo(),i=Math.floor((e.clientX-r.left-G.m)/G.lw);return i>=0&&i<17?i:-1;}
 function pluck(i){if(i<0)return;tone(LANES[i],.5);FP.pulse[i]=1;}
-cv2.addEventListener('pointerdown',e=>{ctx();cv2.setPointerCapture(e.pointerId);const i=laneAt(e);FP.ptr.set(e.pointerId,i);pluck(i);
-  FP.dn=FP.dn||new Map();FP.dn.set(e.pointerId,{y:e.clientY,dbl:false});});
+cv2.addEventListener('pointerdown',e=>{ctx();cv2.setPointerCapture(e.pointerId);const i=laneAt(e);FP.ptr.set(e.pointerId,i);
+  FP.dn=FP.dn||new Map();const d={y:e.clientY,dbl:false,pend:0};if(i>=0)d.pend=setTimeout(()=>{d.pend=0;pluck(i);},HOLD);FP.dn.set(e.pointerId,d);});
 cv2.addEventListener('pointermove',e=>{if(!FP.ptr.has(e.pointerId))return;const i=laneAt(e);
   const d=FP.dn&&FP.dn.get(e.pointerId),G=freeGeo();
-  if(d&&!d.dbl&&i===FP.ptr.get(e.pointerId)&&i>=0&&e.clientY-d.y>G.lw*.8){d.dbl=true;const r=cv2.getBoundingClientRect(),f=(e.clientX-r.left-G.m)/G.lw%1;pluck(f>=.5?Math.min(16,i+1):Math.max(0,i-1));return;}if(i!==FP.ptr.get(e.pointerId)){FP.ptr.set(e.pointerId,i);pluck(i);}});
+  if(d&&!d.dbl&&i===FP.ptr.get(e.pointerId)&&i>=0&&e.clientY-d.y>(d.pend?8:G.lw*.8)){d.dbl=true;if(d.pend){clearTimeout(d.pend);d.pend=0;}
+    const r=cv2.getBoundingClientRect(),f=(e.clientX-r.left-G.m)/G.lw%1;pluck(i);pluck(f>=.5?Math.min(16,i+1):Math.max(0,i-1));return;}   // slide down: both together
+  if(d&&d.pend&&i!==FP.ptr.get(e.pointerId)&&i>=0){clearTimeout(d.pend);d.pend=0;pluck(FP.ptr.get(e.pointerId));FP.ptr.set(e.pointerId,i);setTimeout(()=>pluck(i),60);return;}if(i!==FP.ptr.get(e.pointerId)){FP.ptr.set(e.pointerId,i);pluck(i);}});
 ['pointerup','pointercancel'].forEach(ev=>cv2.addEventListener(ev,e=>FP.ptr.delete(e.pointerId)));
 const syncLab=()=>{$('f-num').classList.toggle('on',!set.letters);$('f-let').classList.toggle('on',set.letters);};syncLab();
 $('f-num').onclick=()=>{set.letters=false;saveSet();syncOpt();syncLab();};
